@@ -1,0 +1,278 @@
+PARSER_BEGIN( ExpressionParser )
+
+package com.detornium.binss.expressions;
+
+import com.detornium.binss.expressions.Expression.CompareOperator;
+import com.detornium.binss.expressions.Expression.LogicalOperator;
+import com.detornium.binss.expressions.Expression.MathOperator;
+
+
+public class ExpressionParser {
+    public static Expression parse(String expression) throws ParseException {
+        ExpressionParser parser = new ExpressionParser(new java.io.StringReader(expression));
+        return parser.RootExpression();
+    }
+}
+
+PARSER_END( ExpressionParser )
+
+/*
+
+RootExpression -> Expression() <EOF>
+Expression -> LogicalOr()
+LogicalOr -> LogicalAnd() (<OR> LogicalAnd())*
+LogicalAnd -> Equality() (<AND> Equality())*
+Equality -> Comparison() (<EQ>|<NE> Comparison())*
+Comparison -> AdditionSubtraction() (<GT>|<LT>|<GE>|<LE> AdditionSubtraction())*
+AdditionSubtraction -> MultiplicationDivision() (<ADD>|<SUB> MultiplicationDivision())*
+MultiplicationDivision -> LogicalNot() (<MUL>|<DIV>|<MOD> LogicalNot())*
+LogicalNot -> [<NOT>] Element()
+Element -> (<LPAREN> Expression() <RPAREN>|<TRUE>|<FALSE>|<NULL>|<NUMBER>|<FLOAT>|<VARIABLE>)
+
+*/
+
+<*> TOKEN :
+{
+    <#_NUM_CHAR:        ["0"-"9"] >
+|   <#_VARIABLE_START_CHAR : ( ["a"-"z"] | ["A"-"Z"] | "_" | "$" )>
+|   <#_VARIABLE_CHAR: ( <_VARIABLE_START_CHAR> | <_NUM_CHAR> )>
+|   <#_WHITESPACE:      ( " " | "\t" | "\n" | "\r" | "\u3000") >
+}
+
+<DEFAULT> SKIP :
+{
+    < <_WHITESPACE> >
+}
+
+<DEFAULT> TOKEN :
+{
+    < PLUS: "+" >
+|   < MINUS: "-" >
+|   < MUL: "*" >
+|   < DIV: "/" >
+|   < MOD: "%" >
+|   < GT: ">" >
+|   < LT: "<" >
+|   < GE: ">=" >
+|   < LE: "<=" >
+|   < EQ: "==" >
+|   < NE: "!=" >
+|   < AND: "&&" >
+|   < OR: "||" >
+|   < NOT: "!" >
+|   < NULL: "null" >
+|   < TRUE: "true" >
+|   < FALSE: "false" >
+|   < LPAREN: "(" >
+|   < RPAREN: ")" >
+|   < VARIABLE: <_VARIABLE_START_CHAR> (<_VARIABLE_CHAR>)* >
+|   < NUMBER: (<MINUS>)? (<_NUM_CHAR>)+ ("l" | "L")? >
+|   < FLOAT: (<_NUM_CHAR>)+ ("." (<_NUM_CHAR>)+)? ("f" | "F")? >
+|   < QUOTED: "\"" ("\\" ~[] | ~["\"","\\"])* "\"" | "'" ("\\" ~[] | ~["'","\\"])* "'" >
+}
+
+Expression RootExpression() :
+{
+    Expression result = null;
+}
+{
+    result = Expression() <EOF>
+    {
+        return result;
+    }
+}
+
+Expression Expression() :
+{
+    Expression result = null;
+}
+{
+    result = LogicalOr()
+    {
+        return result;
+    }
+}
+
+Expression LogicalOr() :
+{
+    Expression left = null;
+    Expression right = null;
+    Token operator = null;
+}
+{
+    (
+        left = LogicalAnd() (operator=<OR> right=LogicalAnd() {left = Expression.logical(left, right, LogicalOperator.OR);})*
+    )
+    {
+        return left;
+    }
+}
+
+Expression LogicalAnd() :
+{
+    Expression left = null;
+    Expression right = null;
+    Token operator = null;
+}
+{
+    (
+        left = Equality() (operator=<AND> right=Equality() {left = Expression.logical(left, right, LogicalOperator.AND);})*
+    )
+    {
+        return left;
+    }
+}
+
+Expression Equality() :
+{
+    Expression left = null;
+    Expression right = null;
+    CompareOperator operator = null;
+}
+{
+    (
+        left = Comparison() (operator=EqualityOperator() right=Comparison() {left = Expression.compare(left, right, operator);})*
+    )
+    {
+        return left;
+    }
+}
+
+CompareOperator EqualityOperator() :
+{
+    CompareOperator operator = null;
+}
+{
+    (
+        <EQ> { operator = CompareOperator.EQUALS; }
+    |   <NE> { operator = CompareOperator.NOT_EQUALS; }
+    )
+    {
+        return operator;
+    }
+}
+
+Expression Comparison() :
+{
+    Expression left = null;
+    Expression right = null;
+    CompareOperator operator = null;
+}
+{
+    (
+        left = AdditionSubtraction() (operator=ComparisonOperator() right=AdditionSubtraction() {left = Expression.compare(left, right, operator);})*
+    )
+    {
+        return left;
+    }
+}
+
+CompareOperator ComparisonOperator() :
+{
+    CompareOperator operator = null;
+}
+{
+    (
+        <GT> { operator = CompareOperator.GREATER_THAN; }
+    |   <LT> { operator = CompareOperator.LESS_THAN; }
+    |   <GE> { operator = CompareOperator.GREATER_THAN_OR_EQUALS; }
+    |   <LE> { operator = CompareOperator.LESS_THAN_OR_EQUALS; }
+    )
+    {
+        return operator;
+    }
+}
+
+Expression AdditionSubtraction() :
+{
+    Expression left = null;
+    Expression right = null;
+    MathOperator operator = null;
+}
+{
+    (
+        left = MultiplicationDivision() (operator=AdditionSubtractionOperator() right=MultiplicationDivision() {left = Expression.math(left, right, operator);})*
+    )
+    {
+        return left;
+    }
+}
+
+MathOperator AdditionSubtractionOperator() :
+{
+    MathOperator operator = null;
+}
+{
+    (
+        <PLUS> { operator = MathOperator.ADD; }
+    |   <MINUS> { operator = MathOperator.SUBTRACT; }
+    )
+    {
+        return operator;
+    }
+}
+
+Expression MultiplicationDivision() :
+{
+    Expression left = null;
+    Expression right = null;
+    MathOperator operator = null;
+}
+{
+    (
+        left = LogicalNot() (operator=MultiplicationDivisionOperator() right=LogicalNot() {left = Expression.math(left, right, operator);})*
+    )
+    {
+        return left;
+    }
+}
+
+MathOperator MultiplicationDivisionOperator() :
+{
+    MathOperator operator = null;
+}
+{
+    (
+        <MUL> { operator = MathOperator.MULTIPLY; }
+    |   <DIV> { operator = MathOperator.DIVIDE; }
+    |   <MOD> { operator = MathOperator.MODULO; }
+    )
+    {
+        return operator;
+    }
+}
+
+Expression LogicalNot() :
+{
+    Expression result = null;
+}
+{
+    (
+        <NOT> result=Element() { result = Expression.not(result); }
+    |   result=Element()
+    )
+    {
+        return result;
+    }
+}
+
+Expression Element() :
+{
+    Expression result;
+    Token token = null;
+}
+{
+    (
+        <LPAREN> result = Expression() <RPAREN>
+        | token=<TRUE> { result = Expression.boolConstant(token.image); }
+        | token=<FALSE> { result = Expression.boolConstant(token.image); }
+        | token=<NULL> { result = Expression.nullConstant(); }
+        | token=<NUMBER> { result = Expression.numberConstant(token.image); }
+        | token=<FLOAT> { result = Expression.numberConstant(token.image); }
+        | token=<VARIABLE> { result = Expression.variable(token.image); }
+        | token=<QUOTED> { result = Expression.stringConstant(StringUtils.unquote(token.image)); }
+    )
+    {
+        return result;
+    }
+}
