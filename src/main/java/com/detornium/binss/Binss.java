@@ -35,40 +35,48 @@ public class Binss<T> {
         this.valueConverterProvider = new ValueConverterProvider();
 
         /* String */
-        registerConterter(String.class, Long.class, Long::parseLong);
-        registerConterter(String.class, Integer.class, Integer::parseInt);
-        registerConterter(String.class, Short.class, Short::parseShort);
-        registerConterter(String.class, Byte.class, Byte::parseByte);
+        registerConverter(String.class, Long.class, Long::parseLong);
+        registerConverter(String.class, Integer.class, Integer::parseInt);
+        registerConverter(String.class, Short.class, Short::parseShort);
+        registerConverter(String.class, Byte.class, Byte::parseByte);
 
         /* Long */
-        registerConterter(Long.class, String.class, String::valueOf);
-        registerConterter(Long.class, Integer.class, Long::intValue);
-        registerConterter(Long.class, Short.class, Long::shortValue);
-        registerConterter(Long.class, Byte.class, Long::byteValue);
+        registerConverter(Long.class, long.class, Long::longValue);
+        registerConverter(long.class, Long.class, Long::valueOf);
+        registerConverter(Long.class, String.class, String::valueOf);
+        registerConverter(Long.class, Integer.class, Long::intValue);
+        registerConverter(Long.class, Short.class, Long::shortValue);
+        registerConverter(Long.class, Byte.class, Long::byteValue);
 
         /* Integer */
-        registerConterter(Integer.class, String.class, String::valueOf);
-        registerConterter(Integer.class, Long.class, Integer::longValue);
-        registerConterter(Integer.class, Short.class, Integer::shortValue);
-        registerConterter(Integer.class, Byte.class, Integer::byteValue);
+        registerConverter(Integer.class, int.class, Integer::intValue);
+        registerConverter(int.class, Integer.class, Integer::valueOf);
+        registerConverter(Integer.class, String.class, String::valueOf);
+        registerConverter(Integer.class, Long.class, Integer::longValue);
+        registerConverter(Integer.class, Short.class, Integer::shortValue);
+        registerConverter(Integer.class, Byte.class, Integer::byteValue);
 
         /* Short */
-        registerConterter(Short.class, String.class, String::valueOf);
-        registerConterter(Short.class, Long.class, Short::longValue);
-        registerConterter(Short.class, Integer.class, Short::intValue);
-        registerConterter(Short.class, Byte.class, Short::byteValue);
+        registerConverter(Short.class, short.class, Short::shortValue);
+        registerConverter(short.class, Short.class, Short::valueOf);
+        registerConverter(Short.class, String.class, String::valueOf);
+        registerConverter(Short.class, Long.class, Short::longValue);
+        registerConverter(Short.class, Integer.class, Short::intValue);
+        registerConverter(Short.class, Byte.class, Short::byteValue);
 
         /* Byte */
-        registerConterter(Byte.class, String.class, String::valueOf);
-        registerConterter(Byte.class, Long.class, Byte::longValue);
-        registerConterter(Byte.class, Integer.class, Byte::intValue);
-        registerConterter(Byte.class, Short.class, Byte::shortValue);
+        registerConverter(Byte.class, byte.class, Byte::byteValue);
+        registerConverter(byte.class, Byte.class, Byte::valueOf);
+        registerConverter(Byte.class, String.class, String::valueOf);
+        registerConverter(Byte.class, Long.class, Byte::longValue);
+        registerConverter(Byte.class, Integer.class, Byte::intValue);
+        registerConverter(Byte.class, Short.class, Byte::shortValue);
 
         this.rootSerializer = serializerProvider.provide(clazz);
     }
 
-    public <CT, CR> void registerConterter(Class<CT> from, Class<CR> to, ValueConverter<CT, CR> converter) {
-        valueConverterProvider.registerConterter(from, to, converter);
+    public <CT, CR> void registerConverter(Class<CT> from, Class<CR> to, ValueConverter<CT, CR> converter) {
+        valueConverterProvider.registerConverter(from, to, converter);
     }
 
     public void serialize(OutputStream os, T obj) throws IOException {

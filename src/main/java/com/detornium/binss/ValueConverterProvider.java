@@ -10,7 +10,7 @@ public class ValueConverterProvider {
     private Map<Class<?>, Map<Class<?>, ValueConverter<Object, Object>>> converters = new HashMap<>();
 
     @SuppressWarnings("unchecked")
-    public <T, R> void registerConterter(Class<T> from, Class<R> to, ValueConverter<T, R> converter) {
+    public <T, R> void registerConverter(Class<T> from, Class<R> to, ValueConverter<T, R> converter) {
         converters.computeIfAbsent(from, k -> new HashMap<>()).put(to, (ValueConverter<Object, Object>) converter);
     }
 

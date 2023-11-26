@@ -12,16 +12,5 @@ import java.lang.annotation.Target;
 @SerializedBy(NumberSerializer.class)
 public @interface NumberType {
     Type value();
-
-    public static enum Type {
-        SIGNED_BYTE,
-        UNSIGNED_BYTE,
-        SIGNED_SHORT,
-        UNSIGNED_SHORT,
-        SIGNED_INT,
-        UNSIGNED_INT,
-        SIGNED_LONG,
-        FLOAT,
-        DOUBLE
-    }
+    int length() default -1;
 }

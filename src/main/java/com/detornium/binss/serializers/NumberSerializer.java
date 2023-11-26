@@ -8,7 +8,7 @@ import com.detornium.binss.io.BinaryOutputStream;
 import java.io.IOException;
 import java.util.function.Supplier;
 
-public class NumberSerializer<T extends Number> extends Serializer<T> {
+public class NumberSerializer<T> extends Serializer<T> {
 
     private ReadFunction<T> readFunction;
     private WriteFunction<T> writeFunction;
@@ -68,10 +68,16 @@ public class NumberSerializer<T extends Number> extends Serializer<T> {
                 this.writeFunction = prepareWriteFunction(BinaryOutputStream::writeDouble, clazz, Double.class, valueConverterProvider);
                 this.nullValueMapper = () -> (T) Double.valueOf(0);
             }
+            case STRING -> {
+                int length = numberType.length();
+                this.readFunction = prepareReadFunction(is -> is.readNullTerminatedString(length), String.class, clazz, valueConverterProvider);
+                this.writeFunction = prepareWriteFunction((os, str) -> os.writeNullTerminatedString(str, length), clazz, String.class, valueConverterProvider);
+                this.nullValueMapper = () -> (T) "0";
+            }
         }
     }
 
-    private <S extends Number> ReadFunction<T> prepareReadFunction(ReadFunction<S> readFunction, Class<S> srcClass, Class<T> resClass, ValueConverterProvider valueConverterProvider) {
+    private <S> ReadFunction<T> prepareReadFunction(ReadFunction<S> readFunction, Class<S> srcClass, Class<T> resClass, ValueConverterProvider valueConverterProvider) {
         var converter = resClass != srcClass ? provideValueConverter(srcClass, resClass, valueConverterProvider) : null;
         return converter == null ? is -> (T) readFunction.read(is) : is -> converter.convert(readFunction.read(is));
     }
@@ -81,7 +87,7 @@ public class NumberSerializer<T extends Number> extends Serializer<T> {
         return converter == null ? (os, obj) -> writeFunction.write(os, (S) obj) : (os, obj) -> writeFunction.write(os, converter.convert(obj));
     }
 
-    private <T, R> ValueConverter<T, R> provideValueConverter(Class<T> srcClass, Class<R> resClass, ValueConverterProvider valueConverterProvider) {
+    private <S, R> ValueConverter<S, R> provideValueConverter(Class<S> srcClass, Class<R> resClass, ValueConverterProvider valueConverterProvider) {
         return valueConverterProvider.provideValueConverter(srcClass, resClass).orElseThrow(() -> new IllegalArgumentException("No converter found for " + srcClass + " -> " + resClass));
     }
 
@@ -97,16 +103,6 @@ public class NumberSerializer<T extends Number> extends Serializer<T> {
         }
 
         writeFunction.write(os, obj);
-    }
-
-    @FunctionalInterface
-    protected interface ReadFunction<T> {
-        T read(BinaryInputStream is) throws IOException;
-    }
-
-    @FunctionalInterface
-    protected interface WriteFunction<T> {
-        void write(BinaryOutputStream os, T obj) throws IOException;
     }
 
 }

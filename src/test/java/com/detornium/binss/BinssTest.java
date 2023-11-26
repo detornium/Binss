@@ -4,6 +4,8 @@ import com.detornium.binss.annotations.*;
 import com.detornium.binss.io.BinaryInputStream;
 import com.detornium.binss.io.BinaryOutputStream;
 import lombok.Data;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
@@ -31,48 +33,68 @@ public class BinssTest {
         private String testString;
 
         @Order(1)
-        @NumberType(NumberType.Type.UNSIGNED_BYTE)
+        @NumberType(Type.UNSIGNED_BYTE)
         private Integer testUByte;
 
         @Order(2)
-        @NumberType(NumberType.Type.UNSIGNED_SHORT)
+        @NumberType(Type.UNSIGNED_SHORT)
         private Integer testUShort;
 
         @Order(3)
-        @NumberType(NumberType.Type.UNSIGNED_INT)
+        @NumberType(Type.UNSIGNED_INT)
         private Long testUInt;
 
         @Order(4)
-        @NumberType(NumberType.Type.SIGNED_BYTE)
+        @NumberType(Type.SIGNED_BYTE)
         private Byte testByte;
 
         @Order(5)
-        @NumberType(NumberType.Type.SIGNED_SHORT)
+        @NumberType(Type.SIGNED_SHORT)
         private Short testShort;
 
         @Order(6)
-        @NumberType(NumberType.Type.SIGNED_INT)
+        @NumberType(Type.SIGNED_INT)
         private Integer testInt;
 
         @Order(7)
-        @NumberType(NumberType.Type.SIGNED_LONG)
+        @NumberType(Type.SIGNED_LONG)
         private Long testLong;
 
         @Order(8)
-        @NumberType(NumberType.Type.FLOAT)
+        @NumberType(Type.FLOAT)
         private Float testFloat;
 
         @Order(9)
-        @NumberType(NumberType.Type.DOUBLE)
+        @NumberType(Type.DOUBLE)
         private Double testDouble;
 
         @Order(10)
-        @NumberType(NumberType.Type.UNSIGNED_SHORT)
+        @NumberType(Type.UNSIGNED_SHORT)
         private Long testToBiggerConversion;
 
         @Order(11)
-        @NumberType(NumberType.Type.UNSIGNED_INT)
+        @NumberType(Type.UNSIGNED_INT)
         private Integer testToSmallerConversion;
+
+        @Order(12)
+        @NumberType(value = Type.STRING, length = 15)
+        private Integer testIntegerToStringConversion;
+
+        @Order(13)
+        @NumberType(Type.UNSIGNED_BYTE)
+        private String testStringToByteConversion;
+
+        @Order(14)
+        @EnumType(value = Type.UNSIGNED_BYTE, valueRetrieval = EnumType.ValueRetrieval.ORDINAL)
+        private TestEnum testEnum;
+
+        @Order(15)
+        @EnumType(value = Type.STRING, length = 10, valueRetrieval = EnumType.ValueRetrieval.NAME)
+        private TestEnum testEnumString;
+
+        @Order(16)
+        @EnumType(value = Type.UNSIGNED_BYTE, valueRetrieval = EnumType.ValueRetrieval.LOOKUP, valueRetrievalMethod = "getValue")
+        private TestEnum testEnumValueRetrievalLookup;
     }
 
     @Test
@@ -90,6 +112,11 @@ public class BinssTest {
         in.setTestDouble(1.23456789);
         in.setTestToBiggerConversion(Short.valueOf(Short.MAX_VALUE).longValue());
         in.setTestToSmallerConversion(Integer.MAX_VALUE);
+        in.setTestIntegerToStringConversion(123456789);
+        in.setTestStringToByteConversion("123");
+        in.setTestEnum(TestEnum.B);
+        in.setTestEnumString(TestEnum.C);
+        in.setTestEnumValueRetrievalLookup(TestEnum.B);
 
         Binss<TestBean> binss = new Binss<>(TestBean.class);
         TestBean out = writeRead(binss, binss, in);
@@ -106,23 +133,28 @@ public class BinssTest {
         assertEquals(in.getTestDouble(), out.getTestDouble());
         assertEquals(in.getTestToBiggerConversion(), out.getTestToBiggerConversion());
         assertEquals(in.getTestToSmallerConversion(), out.getTestToSmallerConversion());
+        assertEquals(in.getTestIntegerToStringConversion(), out.getTestIntegerToStringConversion());
+        assertEquals(in.getTestStringToByteConversion(), out.getTestStringToByteConversion());
+        assertEquals(in.getTestEnum(), out.getTestEnum());
+        assertEquals(in.getTestEnumString(), out.getTestEnumString());
+        assertEquals(in.getTestEnumValueRetrievalLookup(), out.getTestEnumValueRetrievalLookup());
     }
 
     @Data
     public static class TestFixedLengthSequences {
         @Order(0)
         @SequenceLength(10)
-        @NumberType(NumberType.Type.UNSIGNED_BYTE)
+        @NumberType(Type.UNSIGNED_BYTE)
         private Integer[] testArray;
 
         @Order(1)
         @SequenceLength(10)
-        @NumberType(NumberType.Type.UNSIGNED_BYTE)
+        @NumberType(Type.UNSIGNED_BYTE)
         private List<Integer> testList;
 
         @Order(2)
         @SequenceLength(10)
-        @NumberType(NumberType.Type.UNSIGNED_BYTE)
+        @NumberType(Type.UNSIGNED_BYTE)
         private Set<Integer> testSet;
     }
 
@@ -145,7 +177,7 @@ public class BinssTest {
     public static class TestSequenceWithLengthReference {
         @Order(0)
         @RefPlaceholder("listSize")
-        @NumberType(NumberType.Type.UNSIGNED_SHORT)
+        @NumberType(Type.UNSIGNED_SHORT)
         private Integer listSize;
 
         @Order(1)
@@ -154,7 +186,7 @@ public class BinssTest {
 
         @Order(2)
         @SequenceLength(ref = "listSize")
-        @NumberType(NumberType.Type.UNSIGNED_BYTE)
+        @NumberType(Type.UNSIGNED_BYTE)
         private List<Integer> testList;
     }
 
@@ -180,7 +212,7 @@ public class BinssTest {
 
         @Order(1)
         @RefPlaceholder("textOffset")
-        @NumberType(NumberType.Type.UNSIGNED_SHORT)
+        @NumberType(Type.UNSIGNED_SHORT)
         private Integer textOffset;
 
         @Order(2)
@@ -201,7 +233,7 @@ public class BinssTest {
 
         @Order(1)
         @RefPlaceholder("textOffset")
-        @NumberType(NumberType.Type.UNSIGNED_SHORT)
+        @NumberType(Type.UNSIGNED_SHORT)
         private Integer textOffset;
 
         @Order(2)
@@ -225,8 +257,14 @@ public class BinssTest {
         assertEquals(in.getText(), out.getText());
     }
 
+    @RequiredArgsConstructor
+    @Getter
     public static enum TestEnum {
-        A, B, C
+        A(1),
+        B(2),
+        C(3);
+
+        private final int value;
     }
 
     public static class CustomEnumSerializer<T extends Enum> extends Serializer<T> {
@@ -302,7 +340,7 @@ public class BinssTest {
     @Data
     public static class TestFieldCondition {
         @Order(0)
-        @NumberType(NumberType.Type.UNSIGNED_BYTE)
+        @NumberType(Type.UNSIGNED_BYTE)
         @RefPlaceholder(value = "version", type = RefPlaceholder.Type.VALUE)
         private Integer version;
 
@@ -342,7 +380,7 @@ public class BinssTest {
     @Data
     public static class TestNonBooleanFieldCondition {
         @Order(0)
-        @NumberType(NumberType.Type.UNSIGNED_BYTE)
+        @NumberType(Type.UNSIGNED_BYTE)
         @RefPlaceholder(value = "version", type = RefPlaceholder.Type.VALUE)
         private Integer version;
 
