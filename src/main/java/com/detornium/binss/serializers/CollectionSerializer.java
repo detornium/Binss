@@ -10,6 +10,7 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.util.*;
+import java.util.function.Predicate;
 
 import static com.detornium.binss.annotations.SequenceLength.NO_REFERENCE;
 import static com.detornium.binss.annotations.SequenceLength.VALUE_NOT_SET;
@@ -36,8 +37,11 @@ public class CollectionSerializer<E, T extends Collection<E>> extends Serializer
             this.collectionClass = collectionClass;
         }
 
-        Annotations elementAnnotations = Optional.ofNullable(annotations).map(a -> new Annotations(a.getAnnotationsAnnotatedBy(SerializedBy.class))).orElse(null);
+
         sequenceLength = Optional.ofNullable(annotations).flatMap((a) -> a.getAnnotationByClass(SequenceLength.class)).orElse(null);
+        Annotations elementAnnotations = Optional.ofNullable(annotations)
+                .map(a -> new Annotations(a.getAnnotations(Predicate.not(SequenceLength.class::isInstance)))).orElse(null);
+
         elementSerializer = serializerProvider.provide(elementClass, elementAnnotations);
     }
 

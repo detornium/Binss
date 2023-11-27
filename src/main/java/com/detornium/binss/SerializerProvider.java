@@ -1,9 +1,11 @@
 package com.detornium.binss;
 
+import com.detornium.binss.annotations.DynamicType;
 import com.detornium.binss.annotations.SerializedBy;
 import com.detornium.binss.serializers.ArraySerializer;
 import com.detornium.binss.serializers.BeanSerializer;
 import com.detornium.binss.serializers.CollectionSerializer;
+import com.detornium.binss.serializers.DynamicTypeSerializer;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Constructor;
@@ -47,15 +49,19 @@ public class SerializerProvider {
 
     public <T> Serializer<T> provide(Class<T> clazz, Annotations annotations) {
         Objects.requireNonNull(clazz);
+        Optional<Annotation> dynamicType = Optional.ofNullable(annotations).flatMap(a -> a.getAnnotationByClass(DynamicType.class));
+
         if (clazz.isArray()) {
             return new ArraySerializer<>(this, clazz, annotations);
+        } else if (dynamicType.isPresent()) {
+            return new DynamicTypeSerializer<>(context, clazz, annotations);
         } else {
             Annotation annotation = null;
             SerializedBy serializedBy = null;
 
             // searching for serializer annotation in given annotations
             Optional<Annotation> serializerAnnotation = Optional.ofNullable(annotations).flatMap(a -> a.getAnnotationAnnotatedBy(SerializedBy.class));
-            if (!serializerAnnotation.isEmpty()) {
+            if (serializerAnnotation.isPresent()) {
                 annotation = serializerAnnotation.get();
                 serializedBy = annotation.annotationType().getAnnotation(SerializedBy.class);
             } else {
@@ -65,7 +71,7 @@ public class SerializerProvider {
             // searching for serializer annotation in class annotations
             if (serializedBy == null) {
                 serializerAnnotation = Stream.of(clazz.getAnnotations()).filter(a -> a.annotationType().isAnnotationPresent(SerializedBy.class)).findFirst();
-                if (!serializerAnnotation.isEmpty()) {
+                if (serializerAnnotation.isPresent()) {
                     annotation = serializerAnnotation.get();
                     serializedBy = annotation.annotationType().getAnnotation(SerializedBy.class);
                 } else {

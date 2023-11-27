@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test;
 import java.util.Collections;
 import java.util.Map;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.instanceOf;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class ExpressionTest {
@@ -90,6 +92,23 @@ public class ExpressionTest {
 
         assertNotNull(actual);
         assertEquals(expected, actual);
+    }
+
+    @Test
+    public void testEnumVariableEquals() {
+        Map<String, Object> variables = Map.of("a", TestEnum.B);
+
+        Expression expression = Expression.compare(Expression.variable("a"), Expression.stringConstant("B"), Expression.CompareOperator.EQUALS);
+        ExpressionEvaluationContext context = mapContext(variables);
+        Object actual = expression.evaluate(context);
+
+        assertNotNull(actual);
+        assertThat(actual, instanceOf(Boolean.class));
+        assertTrue((Boolean) actual);
+    }
+
+    public enum TestEnum {
+        A, B
     }
 
     @Test

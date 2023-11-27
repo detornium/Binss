@@ -63,6 +63,14 @@ public abstract class Expression {
                 throw new NullPointerException(String.format("Cannot compare %s and %s", leftValue, rightValue));
             }
 
+            if (leftValue instanceof Enum<?> leftEnum) {
+                leftValue = leftEnum.name();
+            }
+
+            if (rightValue instanceof Enum<?> rightEnum) {
+                rightValue = rightEnum.name();
+            }
+
             if (leftValue == null || rightValue == null) {
                 compareResult = leftValue == null && rightValue == null ? 0 : 1;
             } else if (leftValue instanceof Boolean leftBoolean && rightValue instanceof Boolean rightBoolean) {
