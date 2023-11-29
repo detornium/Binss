@@ -5,6 +5,7 @@ import com.detornium.binss.annotations.EnumType;
 import com.detornium.binss.annotations.Type;
 import com.detornium.binss.io.BinaryInputStream;
 import com.detornium.binss.io.BinaryOutputStream;
+import com.detornium.binss.providers.ValueConverterProvider;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeAll;

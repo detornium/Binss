@@ -8,6 +8,7 @@ import com.detornium.binss.annotations.RefPlaceholder;
 import com.detornium.binss.expressions.*;
 import com.detornium.binss.io.BinaryInputStream;
 import com.detornium.binss.io.BinaryOutputStream;
+import com.detornium.binss.providers.SerializerProvider;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -171,7 +172,7 @@ public class BeanSerializer<T> extends Serializer<T> {
                     context.addValueProvisionListener(refPlaceholder.value(), fieldSpec.getField().getType(), value -> {
                         try (deferredWriteOutputStream) {
                             fieldSpec.getSerializer().write(context, deferredWriteOutputStream, value);
-                        } catch (IllegalArgumentException e) {
+                        } catch (IllegalArgumentException | IOException e) {
                             throw new SerializationException("Error during data deserialization", e);
                         }
                     });

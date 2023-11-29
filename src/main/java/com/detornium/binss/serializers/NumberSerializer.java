@@ -4,6 +4,8 @@ import com.detornium.binss.*;
 import com.detornium.binss.annotations.NumberType;
 import com.detornium.binss.io.BinaryInputStream;
 import com.detornium.binss.io.BinaryOutputStream;
+import com.detornium.binss.providers.ValueConverter;
+import com.detornium.binss.providers.ValueConverterProvider;
 
 import java.io.IOException;
 import java.util.function.Supplier;

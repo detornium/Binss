@@ -1,5 +1,8 @@
-package com.detornium.binss;
+package com.detornium.binss.providers;
 
+import com.detornium.binss.Annotations;
+import com.detornium.binss.BinssContext;
+import com.detornium.binss.Serializer;
 import com.detornium.binss.annotations.DynamicType;
 import com.detornium.binss.annotations.SerializedBy;
 import com.detornium.binss.serializers.ArraySerializer;
@@ -37,7 +40,7 @@ public class SerializerProvider {
      *
      */
 
-    private BinssContext context;
+    private final BinssContext context;
 
     public SerializerProvider(BinssContext context) {
         this.context = context;

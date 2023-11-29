@@ -5,6 +5,7 @@ import com.detornium.binss.annotations.SequenceLength;
 import com.detornium.binss.annotations.SerializedBy;
 import com.detornium.binss.io.BinaryInputStream;
 import com.detornium.binss.io.BinaryOutputStream;
+import com.detornium.binss.providers.SerializerProvider;
 
 import java.io.EOFException;
 import java.io.IOException;

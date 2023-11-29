@@ -2,6 +2,10 @@ package com.detornium.binss;
 
 import com.detornium.binss.io.BinaryInputStream;
 import com.detornium.binss.io.BinaryOutputStream;
+import com.detornium.binss.providers.SerializerProvider;
+import com.detornium.binss.providers.ValueConverter;
+import com.detornium.binss.providers.ValueConverterProvider;
+import com.detornium.binss.providers.ValuesProvider;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -80,12 +84,12 @@ public class Binss<T> {
     }
 
     public void serialize(OutputStream os, T obj) throws IOException {
-        SerializationContext context = new SerializationContext(this.context);
+        SerializationContext context = new SerializationContext(new ValuesProvider(valueConverterProvider));
         rootSerializer.write(context, new BinaryOutputStream(os), obj);
     }
 
     public T deserialize(InputStream is) throws IOException {
-        DeserializationContext context = new DeserializationContext(this.context);
+        DeserializationContext context = new DeserializationContext(new ValuesProvider(valueConverterProvider));
         return rootSerializer.read(context, new BinaryInputStream(is));
     }
 }

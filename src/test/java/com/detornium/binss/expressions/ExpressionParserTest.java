@@ -1,5 +1,6 @@
 package com.detornium.binss.expressions;
 
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
@@ -25,6 +26,24 @@ public class ExpressionParserTest {
         Boolean expected = true;
         Expression result = ExpressionParser.parse(expression);
         assertEquals(expected, result.evaluate(mapContext(Collections.singletonMap("a", 1))));
+    }
+
+    @Test
+    public void testVariableWithNestedProperty() throws ParseException {
+        String expression = "a.b == 1";
+        Boolean expected = true;
+        Expression result = ExpressionParser.parse(expression);
+        Map<String, Object> variables = new HashMap<>();
+        variables.put("a.b", 1);
+        assertEquals(expected, result.evaluate(mapContext(variables)));
+    }
+
+    @Test
+    public void testIncorrectNestedProperties() {
+        assertThrows(ParseException.class, () -> ExpressionParser.parse("a..b == 1"));
+        assertThrows(ParseException.class, () -> ExpressionParser.parse("a.b. == 1"));
+        assertThrows(ParseException.class, () -> ExpressionParser.parse("a. == 1"));
+        assertThrows(ParseException.class, () -> ExpressionParser.parse("a.1 == 1"));
     }
 
     @Test

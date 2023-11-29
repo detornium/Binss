@@ -134,7 +134,7 @@ public class DynamicTypeSerializerTest {
     @Data
     @AllArgsConstructor
     @NoArgsConstructor
-    private static class TestList {
+    public static class TestList {
         @Order(0)
         @RefPlaceholder("chunksCount")
         @NumberType(value = Type.SIGNED_INT)
@@ -148,27 +148,28 @@ public class DynamicTypeSerializerTest {
     @Data
     @AllArgsConstructor
     @NoArgsConstructor
-    private static class Chunk {
+    public static class Chunk {
         @Order(0)
+        @RefPlaceholder(value = "chunkInfo", type = RefPlaceholder.Type.VALUE)
         private ChunkInfo chunkInfo;
 
         @Order(1)
-        @Condition("chunkType == 'A'")
+        @Condition("chunkInfo.chunkType == 'A'")
         private AChunk aChunk;
 
         @Order(2)
-        @Condition("chunkType == 'B'")
+        @Condition("chunkInfo.chunkType == 'B'")
         private BChunk bChunk;
 
         @Order(3)
-        @Condition("chunkType == 'C'")
+        @Condition("chunkInfo.chunkType == 'C'")
         private CChunk cChunk;
     }
 
     @Data
     @AllArgsConstructor
     @NoArgsConstructor
-    private static class TestDynamicTypeChunkList {
+    public static class TestDynamicTypeChunkList {
         @Order(0)
         @RefPlaceholder("chunksCount")
         @NumberType(value = Type.SIGNED_INT)
@@ -182,15 +183,16 @@ public class DynamicTypeSerializerTest {
     @Data
     @AllArgsConstructor
     @NoArgsConstructor
-    private static class DynamicTypeChunk {
+    public static class DynamicTypeChunk {
         @Order(0)
+        @RefPlaceholder(value = "chunkInfo", type = RefPlaceholder.Type.VALUE)
         private ChunkInfo chunkInfo;
 
         @Order(1)
         @DynamicType({
-                @DynamicType.Selector(condition = @Condition("chunkType == 'A'"), type = AChunk.class),
-                @DynamicType.Selector(condition = @Condition("chunkType == 'B'"), type = BChunk.class),
-                @DynamicType.Selector(condition = @Condition("chunkType == 'C'"), type = CChunk.class)}
+                @DynamicType.Selector(condition = @Condition("chunkInfo.chunkType == 'A'"), type = AChunk.class),
+                @DynamicType.Selector(condition = @Condition("chunkInfo.chunkType == 'B'"), type = BChunk.class),
+                @DynamicType.Selector(condition = @Condition("chunkInfo.chunkType == 'C'"), type = CChunk.class)}
         )
         private Object chunk;
     }
@@ -198,25 +200,24 @@ public class DynamicTypeSerializerTest {
     @Data
     @AllArgsConstructor
     @NoArgsConstructor
-    private static class ChunkInfo {
+    public static class ChunkInfo {
         @Order(0)
         @NullTerminatedStringType(10)
         private String name;
 
         @Order(1)
         @EnumType(valueRetrieval = EnumType.ValueRetrieval.NAME, value = Type.STRING, length = 5)
-        @RefPlaceholder(value = "chunkType", type = RefPlaceholder.Type.VALUE)
         private ChunkType chunkType;
     }
 
-    private static enum ChunkType {
+    public static enum ChunkType {
         A, B, C
     }
 
     @Data
     @AllArgsConstructor
     @NoArgsConstructor
-    private static class AChunk {
+    public static class AChunk {
         @Order(0)
         @NullTerminatedStringType(10)
         private String aData;
@@ -225,7 +226,7 @@ public class DynamicTypeSerializerTest {
     @Data
     @AllArgsConstructor
     @NoArgsConstructor
-    private static class BChunk {
+    public static class BChunk {
         @Order(0)
         @NumberType(value = Type.SIGNED_INT)
         private Integer bData;
@@ -234,13 +235,13 @@ public class DynamicTypeSerializerTest {
     @Data
     @AllArgsConstructor
     @NoArgsConstructor
-    private static class CChunk {
+    public static class CChunk {
         @Order(0)
         @EnumType(valueRetrieval = EnumType.ValueRetrieval.NAME, value = Type.STRING, length = 5)
         private CTypeData cData;
     }
 
-    private static enum CTypeData {
+    public static enum CTypeData {
         A, B, C
     }
 }
