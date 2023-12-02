@@ -5,15 +5,13 @@ import com.detornium.binss.BinssContext;
 import com.detornium.binss.Serializer;
 import com.detornium.binss.annotations.DynamicType;
 import com.detornium.binss.annotations.SerializedBy;
-import com.detornium.binss.serializers.ArraySerializer;
-import com.detornium.binss.serializers.BeanSerializer;
-import com.detornium.binss.serializers.CollectionSerializer;
-import com.detornium.binss.serializers.DynamicTypeSerializer;
+import com.detornium.binss.serializers.*;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.util.Collection;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -105,5 +103,18 @@ public class SerializerProvider {
         Objects.requireNonNull(elementClazz);
 
         return new CollectionSerializer<>(this, clazz, elementClazz, annotations);
+    }
+
+    public <K, V, T extends Map<K, V>> Serializer<T> provide(Class<T> clazz, Annotations classAnnotations,
+                                                             Class<K> keyClass, Annotations keyAnnotations,
+                                                             Class<V> valueClass, Annotations valueAnnotations) {
+        Objects.requireNonNull(clazz);
+        Objects.requireNonNull(keyClass);
+        Objects.requireNonNull(valueClass);
+
+        Objects.requireNonNull(keyAnnotations);
+        Objects.requireNonNull(valueAnnotations);
+
+        return new MapSerializer<>(this, clazz, classAnnotations, keyClass, keyAnnotations, valueClass, valueAnnotations);
     }
 }

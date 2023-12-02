@@ -5,7 +5,10 @@ import com.detornium.binss.annotations.Condition;
 import com.detornium.binss.annotations.Offset;
 import com.detornium.binss.annotations.Order;
 import com.detornium.binss.annotations.RefPlaceholder;
-import com.detornium.binss.expressions.*;
+import com.detornium.binss.expressions.Expression;
+import com.detornium.binss.expressions.ExpressionParser;
+import com.detornium.binss.expressions.ParseException;
+import com.detornium.binss.expressions.ResolverBasedExpressionEvaluationContext;
 import com.detornium.binss.io.BinaryInputStream;
 import com.detornium.binss.io.BinaryOutputStream;
 import com.detornium.binss.providers.SerializerProvider;
@@ -81,6 +84,27 @@ public class BeanSerializer<T> extends Serializer<T> {
                 throw new SerializationException(String.format("Cannot infer element type for field: %s", field.getName()));
             }
             result = serializerProvider.provide(collectionClass, elementType, annotations);
+        } else if (Map.class.isAssignableFrom(fieldType)) {
+            Class<Map<Object, Object>> mapClass = (Class<Map<Object, Object>>) fieldType;
+            Annotations keyAnnotations;
+            Annotations valueAnnotations;
+
+            Class<Object> keyType = null;
+            Class<Object> valueType = null;
+
+            AnnotatedType annotatedType = field.getAnnotatedType();
+            if (annotatedType instanceof AnnotatedParameterizedType parameterizedType && parameterizedType.getAnnotatedActualTypeArguments().length == 2) {
+                AnnotatedType[] annotatedTypes = parameterizedType.getAnnotatedActualTypeArguments();
+
+                keyType = (Class<Object>) annotatedTypes[0].getType();
+                keyAnnotations = new Annotations(annotatedTypes[0].getAnnotations());
+
+                valueType = (Class<Object>) annotatedTypes[1].getType();
+                valueAnnotations = new Annotations(annotatedTypes[1].getAnnotations());
+            } else {
+                throw new SerializationException(String.format("Cannot infer key and value types for field: %s", field.getName()));
+            }
+            result = serializerProvider.provide(mapClass, annotations, keyType, keyAnnotations, valueType, valueAnnotations);
         } else {
             result = serializerProvider.provide(fieldType, annotations);
         }
