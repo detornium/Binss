@@ -3,8 +3,7 @@ package com.detornium.binss.providers;
 import com.detornium.binss.AnnotatedClass;
 import com.detornium.binss.BinssContext;
 import com.detornium.binss.Serializer;
-import com.detornium.binss.annotations.DynamicType;
-import com.detornium.binss.annotations.SerializedBy;
+import com.detornium.binss.annotations.*;
 import com.detornium.binss.serializers.*;
 
 import java.lang.annotation.Annotation;
@@ -29,7 +28,13 @@ public class SerializerProvider {
         Class<T> clazz = annotatedClass.getType();
         Class<?> serializerClass = null;
 
-        if (clazz.isArray()) {
+        if (annotatedClass.getAnnotationByClass(Condition.class).isPresent()) {
+            serializerClass = ConditionalSerializer.class;
+        } else if (annotatedClass.getAnnotationByClass(Offset.class).isPresent()) {
+            serializerClass = OffsetSerializer.class;
+        } else if (annotatedClass.getAnnotationByClass(RefPlaceholder.class).isPresent()) {
+            serializerClass = RefSerializer.class;
+        } else if (clazz.isArray()) {
             serializerClass = ArraySerializer.class;
         } else if (annotatedClass.getAnnotationByClass(DynamicType.class).isPresent()) {
             serializerClass = DynamicTypeSerializer.class;

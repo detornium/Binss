@@ -60,6 +60,10 @@ public class AnnotatedClass<T> {
         return Collections.unmodifiableList(annotations);
     }
 
+    public List<AnnotatedClass<?>> getElementsClasses() {
+        return Collections.unmodifiableList(elementsClasses);
+    }
+
     public int getElementsCount() {
         return elementsClasses.size();
     }
