@@ -8,11 +8,11 @@ import com.detornium.binss.io.BinaryOutputStream;
 import java.io.IOException;
 
 public class NullTerminatedStringSerializer extends Serializer<String> {
-    private int length;
+    private final int length;
 
-    public NullTerminatedStringSerializer(BinssContext context, Class<String> clazz, Annotations annotations) {
-        super(clazz);
-        NullTerminatedStringType stringType = annotations.getAnnotationByClass(NullTerminatedStringType.class)
+    public NullTerminatedStringSerializer(BinssContext context, AnnotatedClass<String> annotatedClass) {
+        super(annotatedClass.getType());
+        NullTerminatedStringType stringType = annotatedClass.getAnnotationByClass(NullTerminatedStringType.class)
                 .orElseThrow(() -> new SerializationException("No NullTerminatedStringType annotation found"));
         length = stringType.value();
     }

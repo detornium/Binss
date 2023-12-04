@@ -10,16 +10,15 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 public class DynamicTypeSerializer<T> extends Serializer<T> {
 
     private final List<ConditionSerializer<T>> conditionalSerializers;
 
-    public DynamicTypeSerializer(BinssContext context, Class<T> clazz, Annotations annotations) {
-        super(clazz);
-        DynamicType dynamicType = annotations.getAnnotationByClass(DynamicType.class)
+    public DynamicTypeSerializer(BinssContext context, AnnotatedClass<T> annotatedClass) {
+        super(annotatedClass.getType());
+
+        DynamicType dynamicType = annotatedClass.getAnnotationByClass(DynamicType.class)
                 .orElseThrow(() -> new RuntimeException("No DynamicType annotation found"));
 
         DynamicType.Selector[] selectors = dynamicType.value();
@@ -32,12 +31,12 @@ public class DynamicTypeSerializer<T> extends Serializer<T> {
             conditionalSerializers = new ArrayList<>();
             for (var selector : selectors) {
 
-                if (!clazz.isAssignableFrom(selector.type())) {
-                    throw new SerializationException(String.format("Incompatible types %s and %s", selector.type(), clazz));
+                if (!annotatedClass.getType().isAssignableFrom(selector.type())) {
+                    throw new SerializationException(String.format("Incompatible types %s and %s", selector.type(), annotatedClass.getType()));
                 }
 
                 var expression = ExpressionParser.parse(selector.condition().value());
-                var serializer = (Serializer<T>) context.getSerializerProvider().provide(selector.type());
+                var serializer = (Serializer<T>) context.getSerializerProvider().provide(new AnnotatedClass<>(selector.type()));
                 conditionalSerializers.add(new ConditionSerializer<>(expression, serializer));
             }
 

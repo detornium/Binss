@@ -76,7 +76,7 @@ public class Binss<T> {
         registerConverter(Byte.class, Integer.class, Byte::intValue);
         registerConverter(Byte.class, Short.class, Byte::shortValue);
 
-        this.rootSerializer = serializerProvider.provide(clazz);
+        this.rootSerializer = serializerProvider.provide(new AnnotatedClass<>(clazz));
     }
 
     public <CT, CR> void registerConverter(Class<CT> from, Class<CR> to, ValueConverter<CT, CR> converter) {

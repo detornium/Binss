@@ -16,10 +16,12 @@ public class NumberSerializer<T> extends Serializer<T> {
     private WriteFunction<T> writeFunction;
     private Supplier<T> nullValueMapper;
 
-    public NumberSerializer(BinssContext context, Class<T> clazz, Annotations annotations) {
-        super(clazz);
+    public NumberSerializer(BinssContext context, AnnotatedClass<T> annotatedClass) {
+        super(annotatedClass.getType());
 
-        var numberType = annotations.getAnnotationByClass(NumberType.class)
+        Class<T> clazz = annotatedClass.getType();
+
+        var numberType = annotatedClass.getAnnotationByClass(NumberType.class)
                 .orElseThrow(() -> new SerializationException("No NumberType annotation found"));
 
         var valueConverterProvider = context.getValueConverterProvider();

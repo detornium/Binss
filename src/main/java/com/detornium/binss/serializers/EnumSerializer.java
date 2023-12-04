@@ -19,10 +19,10 @@ public class EnumSerializer<T extends Enum<T>> extends Serializer<T> {
     private ReadFunction<T> readFunction;
     private WriteFunction<T> writeFunction;
 
-    public EnumSerializer(BinssContext context, Class<T> clazz, Annotations annotations) {
-        super(clazz);
+    public EnumSerializer(BinssContext context, AnnotatedClass<T> annotatedClass) {
+        super(annotatedClass.getType());
 
-        var enumType = annotations.getAnnotationByClass(EnumType.class)
+        var enumType = annotatedClass.getAnnotationByClass(EnumType.class)
                 .orElseThrow(() -> new SerializationException("No EnumType annotation found"));
 
         switch (enumType.value()) {

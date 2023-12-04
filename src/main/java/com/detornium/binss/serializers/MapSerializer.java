@@ -4,7 +4,6 @@ import com.detornium.binss.*;
 import com.detornium.binss.annotations.SequenceLength;
 import com.detornium.binss.io.BinaryInputStream;
 import com.detornium.binss.io.BinaryOutputStream;
-import com.detornium.binss.providers.SerializerProvider;
 
 import java.io.EOFException;
 import java.io.IOException;
@@ -22,16 +21,16 @@ public class MapSerializer<K, V, T extends Map<K, V>> extends Serializer<T> {
 
     private final SequenceLength sequenceLength;
 
-    public MapSerializer(SerializerProvider serializerProvider,
-                         Class<T> mapClass, Annotations annotations,
-                         Class<K> elementClass, Annotations keyAnnotations,
-                         Class<V> valueClass, Annotations valueAnnotations) {
-        super(mapClass);
+    public MapSerializer(BinssContext context, AnnotatedClass<T> annotatedClass) {
+        super(annotatedClass.getType());
 
-        sequenceLength = Optional.ofNullable(annotations).flatMap((a) -> a.getAnnotationByClass(SequenceLength.class)).orElse(null);
+        var mapClass = annotatedClass.getType();
 
-        keySerializer = serializerProvider.provide(elementClass, keyAnnotations);
-        valueSerializer = serializerProvider.provide(valueClass, valueAnnotations);
+        sequenceLength = annotatedClass.getAnnotationByClass(SequenceLength.class).orElse(null);
+
+        var serializerProvider = context.getSerializerProvider();
+        keySerializer = serializerProvider.provide(annotatedClass.getElementsClass(0));
+        valueSerializer = serializerProvider.provide(annotatedClass.getElementsClass(1));
 
         if (mapClass.isInterface()) {
             if (mapClass.equals(Map.class)) {
@@ -46,11 +45,10 @@ public class MapSerializer<K, V, T extends Map<K, V>> extends Serializer<T> {
         }
     }
 
-
     @Override
     public T read(DeserializationContext context, BinaryInputStream is) throws IOException, SerializationException {
         Optional<Integer> optionalLength = Optional.ofNullable(sequenceLength).flatMap(sl -> sl.value() != VALUE_NOT_SET ? Optional.of(sl.value()) : NO_REFERENCE.equals(sl.ref()) ? Optional.empty() : context.getReferenceValue(sl.ref(), Integer.class));
-        Integer length = optionalLength.orElse(Integer.MAX_VALUE);
+        int length = optionalLength.orElse(Integer.MAX_VALUE);
 
         T result = null;
         try {

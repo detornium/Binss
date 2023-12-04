@@ -141,18 +141,15 @@ public class BinssTest extends AbstractTest {
     public static class TestFixedLengthSequences {
         @Order(0)
         @SequenceLength(10)
-        @NumberType(Type.UNSIGNED_BYTE)
-        private Integer[] testArray;
+        private @NumberType(Type.UNSIGNED_BYTE) Integer [] testArray;
 
         @Order(1)
         @SequenceLength(10)
-        @NumberType(Type.UNSIGNED_BYTE)
-        private List<Integer> testList;
+        private List<@NumberType(Type.UNSIGNED_BYTE) Integer> testList;
 
         @Order(2)
         @SequenceLength(10)
-        @NumberType(Type.UNSIGNED_BYTE)
-        private Set<Integer> testSet;
+        private Set<@NumberType(Type.UNSIGNED_BYTE) Integer> testSet;
     }
 
     @Test
@@ -183,8 +180,7 @@ public class BinssTest extends AbstractTest {
 
         @Order(2)
         @SequenceLength(ref = "listSize")
-        @NumberType(Type.UNSIGNED_BYTE)
-        private List<Integer> testList;
+        private List<@NumberType(Type.UNSIGNED_BYTE) Integer> testList;
     }
 
     @Test
@@ -264,9 +260,9 @@ public class BinssTest extends AbstractTest {
         private final int value;
     }
 
-    public static class CustomEnumSerializer<T extends Enum> extends Serializer<T> {
-        public CustomEnumSerializer(BinssContext context, Class<T> clazz, Annotations annotations) {
-            super(clazz);
+    public static class CustomEnumSerializer<T extends Enum<T>> extends Serializer<T> {
+        public CustomEnumSerializer(BinssContext context, AnnotatedClass<T> annotatedClass) {
+            super(annotatedClass.getType());
         }
 
         @Override

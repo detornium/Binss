@@ -4,52 +4,45 @@ import com.detornium.binss.*;
 import com.detornium.binss.annotations.SequenceLength;
 import com.detornium.binss.io.BinaryInputStream;
 import com.detornium.binss.io.BinaryOutputStream;
-import com.detornium.binss.providers.SerializerProvider;
 
 import java.io.EOFException;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.util.*;
-import java.util.function.Predicate;
 
 import static com.detornium.binss.annotations.SequenceLength.NO_REFERENCE;
 import static com.detornium.binss.annotations.SequenceLength.VALUE_NOT_SET;
 
 public class CollectionSerializer<E, T extends Collection<E>> extends Serializer<T> {
-    private Class<T> collectionClass;
+    private final Class<T> collectionClass;
 
-    private Serializer<E> elementSerializer;
-    private SequenceLength sequenceLength;
-
-    public CollectionSerializer(SerializerProvider serializerProvider, Class<T> collectionClass, Class<E> elementClass) {
-        this(serializerProvider, collectionClass, elementClass, null);
-    }
+    private final Serializer<E> elementSerializer;
+    private final SequenceLength sequenceLength;
 
     @SuppressWarnings("unchecked")
-    public CollectionSerializer(SerializerProvider serializerProvider, Class<T> collectionClass, Class<E> elementClass, Annotations annotations) {
-        super(collectionClass);
+    public CollectionSerializer(BinssContext context, AnnotatedClass<T> annotatedClass) {
+        super(annotatedClass.getType());
 
-        if (collectionClass.isAssignableFrom(Set.class)) {
+        if (annotatedClass.getType().isAssignableFrom(Set.class)) {
             this.collectionClass = (Class<T>) (Class<?>) LinkedHashSet.class;
-        } else if (collectionClass.isAssignableFrom(List.class)) {
+        } else if (annotatedClass.getType().isAssignableFrom(List.class)) {
             this.collectionClass = (Class<T>) (Class<?>) ArrayList.class;
         } else {
-            this.collectionClass = collectionClass;
+            this.collectionClass = annotatedClass.getType();
         }
 
 
-        sequenceLength = Optional.ofNullable(annotations).flatMap((a) -> a.getAnnotationByClass(SequenceLength.class)).orElse(null);
-        Annotations elementAnnotations = Optional.ofNullable(annotations)
-                .map(a -> new Annotations(a.getAnnotations(Predicate.not(SequenceLength.class::isInstance)))).orElse(null);
+        sequenceLength = annotatedClass.getAnnotationByClass(SequenceLength.class).orElse(null);
 
-        elementSerializer = serializerProvider.provide(elementClass, elementAnnotations);
+        AnnotatedClass<E> elementAnnotatedClass = annotatedClass.getElementsClass(0);
+        elementSerializer = context.getSerializerProvider().provide(elementAnnotatedClass);
     }
 
 
     @Override
     public T read(DeserializationContext context, BinaryInputStream is) throws IOException, SerializationException {
         Optional<Integer> optionalLength = Optional.ofNullable(sequenceLength).flatMap(sl -> sl.value() != VALUE_NOT_SET ? Optional.of(sl.value()) : NO_REFERENCE.equals(sl.ref()) ? Optional.empty() : context.getReferenceValue(sl.ref(), Integer.class));
-        Integer length = optionalLength.orElse(Integer.MAX_VALUE);
+        int length = optionalLength.orElse(Integer.MAX_VALUE);
 
         T result = null;
         try {
@@ -61,7 +54,7 @@ public class CollectionSerializer<E, T extends Collection<E>> extends Serializer
                  NoSuchMethodException e) {
             throw new SerializationException(e);
         } catch (EOFException eofException) {
-            if (length != null) {
+            if (optionalLength.isPresent()) {
                 throw eofException;
             }
         }

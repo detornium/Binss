@@ -15,21 +15,19 @@ import com.detornium.binss.providers.SerializerProvider;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.lang.annotation.Annotation;
 import java.lang.reflect.*;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public class BeanSerializer<T> extends Serializer<T> {
-    private Class<? extends T> clazz;
-    private List<FieldSpec> fieldsSpecs;
+    private final List<FieldSpec> fieldsSpecs;
 
+    public BeanSerializer(BinssContext context, AnnotatedClass<T> annotatedClass) {
+        super(annotatedClass.getType());
 
-    public BeanSerializer(SerializerProvider serializerProvider, Class<T> clazz) {
-        super(clazz);
-        this.clazz = clazz;
-
-        fieldsSpecs = getFieldsSpecs(serializerProvider, clazz);
+        fieldsSpecs = getFieldsSpecs(context.getSerializerProvider(), annotatedClass.getType());
     }
 
     private List<FieldSpec> getFieldsSpecs(SerializerProvider serializerProvider, Class<?> clazz) {
@@ -63,53 +61,32 @@ public class BeanSerializer<T> extends Serializer<T> {
     }
 
     private Serializer<Object> provideFieldSerializer(SerializerProvider serializerProvider, Field field) {
-        Serializer result = null;
-
-        Annotations annotations = new Annotations(field.getDeclaredAnnotations());
-        Class<?> fieldType = field.getType();
+        List<Annotation> annotations = Arrays.asList(field.getDeclaredAnnotations());
+        Class<Object> fieldType = (Class<Object>) field.getType();
+        List<AnnotatedClass<?>> elementAnnotatedClasses = null;
 
         if (fieldType.isArray()) {
-            result = serializerProvider.provide(fieldType, annotations);
-        } else if (Collection.class.isAssignableFrom(fieldType)) {
-            // Field is a collection
-            Class<Collection<Object>> collectionClass = (Class<Collection<Object>>) fieldType;
-            Class<Object> elementType = null;
-            Type genericType = field.getGenericType();
-            if (genericType instanceof ParameterizedType parameterizedType) {
-                Type[] typeArguments = parameterizedType.getActualTypeArguments();
-                if (typeArguments.length == 1 && typeArguments[0] instanceof Class clazz) {
-                    elementType = clazz;
-                }
+            if (field.getAnnotatedType() instanceof AnnotatedArrayType arrayType) {
+                AnnotatedType annotatedComponentType = arrayType.getAnnotatedGenericComponentType();
+
+                elementAnnotatedClasses = List.of(new AnnotatedClass<>((Class<?>) annotatedComponentType.getType(),
+                        Arrays.asList(annotatedComponentType.getAnnotations())));
+            } else {
+                throw new SerializationException(String.format("Cannot infer component type for field: %s", field.getName()));
+            }
+        } else if (Collection.class.isAssignableFrom(fieldType) || Map.class.isAssignableFrom(fieldType)) {
+            if (field.getAnnotatedType() instanceof AnnotatedParameterizedType parameterizedType) {
+                AnnotatedType[] annotatedTypes = parameterizedType.getAnnotatedActualTypeArguments();
+
+                elementAnnotatedClasses = Arrays.stream(annotatedTypes)
+                        .map(at -> new AnnotatedClass<>((Class<Object>) at.getType(), Arrays.asList(at.getAnnotations())))
+                        .collect(Collectors.toList());
             } else {
                 throw new SerializationException(String.format("Cannot infer element type for field: %s", field.getName()));
             }
-            result = serializerProvider.provide(collectionClass, elementType, annotations);
-        } else if (Map.class.isAssignableFrom(fieldType)) {
-            Class<Map<Object, Object>> mapClass = (Class<Map<Object, Object>>) fieldType;
-            Annotations keyAnnotations;
-            Annotations valueAnnotations;
-
-            Class<Object> keyType = null;
-            Class<Object> valueType = null;
-
-            AnnotatedType annotatedType = field.getAnnotatedType();
-            if (annotatedType instanceof AnnotatedParameterizedType parameterizedType && parameterizedType.getAnnotatedActualTypeArguments().length == 2) {
-                AnnotatedType[] annotatedTypes = parameterizedType.getAnnotatedActualTypeArguments();
-
-                keyType = (Class<Object>) annotatedTypes[0].getType();
-                keyAnnotations = new Annotations(annotatedTypes[0].getAnnotations());
-
-                valueType = (Class<Object>) annotatedTypes[1].getType();
-                valueAnnotations = new Annotations(annotatedTypes[1].getAnnotations());
-            } else {
-                throw new SerializationException(String.format("Cannot infer key and value types for field: %s", field.getName()));
-            }
-            result = serializerProvider.provide(mapClass, annotations, keyType, keyAnnotations, valueType, valueAnnotations);
-        } else {
-            result = serializerProvider.provide(fieldType, annotations);
         }
 
-        return (Serializer<Object>) result;
+        return serializerProvider.provide(new AnnotatedClass<>(fieldType, annotations, elementAnnotatedClasses));
     }
 
     public Expression provideConditionExpression(Field field) {
@@ -126,7 +103,7 @@ public class BeanSerializer<T> extends Serializer<T> {
     @Override
     public T read(DeserializationContext context, BinaryInputStream is) throws IOException, SerializationException {
         try {
-            T result = clazz.getConstructor().newInstance();
+            T result = getObjectClass().getConstructor().newInstance();
             for (FieldSpec fieldSpec : fieldsSpecs) {
                 if (!checkCondition(fieldSpec.getConditionExpression(), context::getReferenceValue)) {
                     continue;

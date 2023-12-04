@@ -1,6 +1,9 @@
 package com.detornium.binss.serializers;
 
-import com.detornium.binss.*;
+import com.detornium.binss.AnnotatedClass;
+import com.detornium.binss.BinssContext;
+import com.detornium.binss.SerializationException;
+import com.detornium.binss.Serializer;
 import com.detornium.binss.annotations.EnumType;
 import com.detornium.binss.annotations.Type;
 import com.detornium.binss.io.BinaryInputStream;
@@ -22,6 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -110,7 +114,7 @@ public class EnumSerializerTest {
     @ParameterizedTest(name = "[{index}] => {0}")
     @MethodSource("validInputs")
     public <T extends Enum<T>> void test(EnumType enumType, Class<T> clazz, T in) throws IOException {
-        EnumSerializer<T> enumSerializer = new EnumSerializer<>(context, clazz, new Annotations(enumType));
+        EnumSerializer<T> enumSerializer = new EnumSerializer<>(context, new AnnotatedClass<>(clazz, List.of(enumType)));
 
         T actual = writeRead(enumSerializer, in);
 
@@ -123,7 +127,7 @@ public class EnumSerializerTest {
     @MethodSource("invalidInputs")
     public <T extends Enum<T>> void testExceptions(EnumType enumType, Class<T> clazz, T in) {
         assertThrows(SerializationException.class, () ->
-                writeRead(new EnumSerializer<>(context, clazz, new Annotations(enumType)), in)
+                writeRead(new EnumSerializer<>(context, new AnnotatedClass<>(clazz, List.of(enumType))), in)
         );
     }
 

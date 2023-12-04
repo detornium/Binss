@@ -5,17 +5,33 @@ import java.util.*;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-public class Annotations {
+public class AnnotatedClass<T> {
+    private final Class<T> clazz;
+
     private final Map<Class<? extends Annotation>, List<Annotation>> annotationsMap;
     private final List<Annotation> annotations;
 
-    public Annotations(Annotation... annotations) {
-        this(Arrays.asList(annotations));
+    private final List<AnnotatedClass<?>> elementsClasses;
+
+    public AnnotatedClass(Class<T> clazz) {
+        this(clazz, null);
     }
 
-    public Annotations(Collection<Annotation> annotations) {
-        this.annotations = new ArrayList<>(annotations);
+    public AnnotatedClass(Class<T> clazz, Collection<Annotation> annotations) {
+        this(clazz, annotations, null);
+    }
+
+    public AnnotatedClass(Class<T> clazz, Collection<Annotation> annotations, List<AnnotatedClass<?>> elementsClasses) {
+        this.clazz = clazz;
+
+        this.annotations = annotations == null ? Collections.emptyList() : new ArrayList<>(annotations);
         this.annotationsMap = this.annotations.stream().collect(Collectors.groupingBy(Annotation::annotationType));
+
+        this.elementsClasses = elementsClasses == null ? Collections.emptyList() : new ArrayList<>(elementsClasses);
+    }
+
+    public Class<T> getType() {
+        return clazz;
     }
 
     @SuppressWarnings("unchecked")
@@ -42,5 +58,13 @@ public class Annotations {
 
     public List<Annotation> getAnnotations() {
         return Collections.unmodifiableList(annotations);
+    }
+
+    public int getElementsCount() {
+        return elementsClasses.size();
+    }
+
+    public <E> AnnotatedClass<E> getElementsClass(int idx) {
+        return (AnnotatedClass<E>) elementsClasses.get(idx);
     }
 }
