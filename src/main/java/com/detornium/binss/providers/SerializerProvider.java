@@ -2,6 +2,7 @@ package com.detornium.binss.providers;
 
 import com.detornium.binss.AnnotatedClass;
 import com.detornium.binss.BinssContext;
+import com.detornium.binss.SerializationException;
 import com.detornium.binss.Serializer;
 import com.detornium.binss.annotations.*;
 import com.detornium.binss.serializers.*;
@@ -38,6 +39,8 @@ public class SerializerProvider {
             serializerClass = ArraySerializer.class;
         } else if (annotatedClass.getAnnotationByClass(DynamicType.class).isPresent()) {
             serializerClass = DynamicTypeSerializer.class;
+        } else if (annotatedClass.getAnnotationByClass(ImplementedBy.class).isPresent()) {
+            serializerClass = ImplementedBySerializer.class;
         } else {
             // searching for serializer annotation in given annotations
             Optional<Annotation> serializerAnnotation = annotatedClass.getAnnotationAnnotatedBy(SerializedBy.class);
@@ -69,12 +72,16 @@ public class SerializerProvider {
 
         }
 
+        return createSerializer(annotatedClass, (Class<Serializer<T>>) serializerClass);
+    }
+
+    private <T> Serializer<T> createSerializer(AnnotatedClass<T> annotatedClass, Class<Serializer<T>> serializerClass) {
         try {
-            Constructor<Serializer<T>> constructor = ((Class<Serializer<T>>) serializerClass).getConstructor(BinssContext.class, AnnotatedClass.class);
+            Constructor<Serializer<T>> constructor = serializerClass.getConstructor(BinssContext.class, AnnotatedClass.class);
             return constructor.newInstance(context, annotatedClass);
         } catch (NoSuchMethodException | InstantiationException | IllegalAccessException |
                  InvocationTargetException e) {
-            throw new RuntimeException(e);
+            throw new SerializationException("Unable to create serializer for class %s".formatted(annotatedClass.getType().getName()), e);
         }
     }
 }

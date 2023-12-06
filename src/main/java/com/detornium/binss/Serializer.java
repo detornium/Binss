@@ -7,7 +7,7 @@ import java.io.IOException;
 
 public abstract class Serializer<T> {
 
-    private Class<T> objectClass;
+    private final Class<T> objectClass;
 
     public Serializer(Class<T> objectClass) {
         super();
