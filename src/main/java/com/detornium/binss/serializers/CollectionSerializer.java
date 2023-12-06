@@ -9,12 +9,13 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.util.*;
+import java.util.function.Supplier;
 
 import static com.detornium.binss.annotations.SequenceLength.NO_REFERENCE;
 import static com.detornium.binss.annotations.SequenceLength.VALUE_NOT_SET;
 
 public class CollectionSerializer<E, T extends Collection<E>> extends Serializer<T> {
-    private final Class<T> collectionClass;
+    private final Supplier<T> collectionSupplier;
 
     private final Serializer<E> elementSerializer;
     private final SequenceLength sequenceLength;
@@ -23,19 +24,33 @@ public class CollectionSerializer<E, T extends Collection<E>> extends Serializer
     public CollectionSerializer(BinssContext context, AnnotatedClass<T> annotatedClass) {
         super(annotatedClass.getType());
 
-        if (annotatedClass.getType().isAssignableFrom(Set.class)) {
-            this.collectionClass = (Class<T>) (Class<?>) LinkedHashSet.class;
-        } else if (annotatedClass.getType().isAssignableFrom(List.class)) {
-            this.collectionClass = (Class<T>) (Class<?>) ArrayList.class;
-        } else {
-            this.collectionClass = annotatedClass.getType();
-        }
-
+        var collectionClass = annotatedClass.getType();
 
         sequenceLength = annotatedClass.getAnnotationByClass(SequenceLength.class).orElse(null);
 
         AnnotatedClass<E> elementAnnotatedClass = annotatedClass.getElementsClass(0);
         elementSerializer = context.getSerializerProvider().provide(elementAnnotatedClass);
+
+        if (collectionClass.isInterface()) {
+            if (Set.class.equals(collectionClass)) {
+                this.collectionSupplier = () -> (T) new LinkedHashSet<E>();
+            } else if (List.class.equals(collectionClass)) {
+                this.collectionSupplier = () -> (T) new ArrayList<E>();
+            } else {
+                throw new SerializationException(String.format("Unsupported collection interface: %s", collectionClass));
+            }
+        } else if (EnumSet.class.equals(collectionClass)) {
+            this.collectionSupplier = () -> (T) (Collection<?>) EnumSet.noneOf((Class<? extends Enum>) elementAnnotatedClass.getType());
+        } else {
+            this.collectionSupplier = () -> {
+                try {
+                    return collectionClass.getConstructor().newInstance();
+                } catch (InstantiationException | IllegalAccessException | InvocationTargetException |
+                         NoSuchMethodException e) {
+                    throw new SerializationException(e);
+                }
+            };
+        }
     }
 
 
@@ -45,17 +60,16 @@ public class CollectionSerializer<E, T extends Collection<E>> extends Serializer
         int length = optionalLength.orElse(Integer.MAX_VALUE);
 
         T result = null;
+        long offset = 0;
         try {
-            result = collectionClass.getConstructor().newInstance();
+            result = collectionSupplier.get();
             for (int idx = 0; idx < length; idx++) {
+                offset = is.getCurrentOffset();
                 result.add(elementSerializer.read(context, is));
             }
-        } catch (InstantiationException | IllegalAccessException | InvocationTargetException |
-                 NoSuchMethodException e) {
-            throw new SerializationException(e);
         } catch (EOFException eofException) {
-            if (optionalLength.isPresent()) {
-                throw eofException;
+            if (optionalLength.isPresent() || offset != is.getCurrentOffset()) {
+                throw new SerializationException("Unexpected end of stream", eofException);
             }
         }
 

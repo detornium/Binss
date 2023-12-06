@@ -9,12 +9,13 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.util.*;
+import java.util.function.Supplier;
 
 import static com.detornium.binss.annotations.SequenceLength.NO_REFERENCE;
 import static com.detornium.binss.annotations.SequenceLength.VALUE_NOT_SET;
 
 public class MapSerializer<K, V, T extends Map<K, V>> extends Serializer<T> {
-    private final Class<T> mapClass;
+    private final Supplier<T> mapSupplier;
 
     private final Serializer<K> keySerializer;
     private final Serializer<V> valueSerializer;
@@ -33,15 +34,24 @@ public class MapSerializer<K, V, T extends Map<K, V>> extends Serializer<T> {
         valueSerializer = serializerProvider.provide(annotatedClass.getElementsClass(1));
 
         if (mapClass.isInterface()) {
-            if (mapClass.equals(Map.class)) {
-                this.mapClass = mapClass.getClass().cast(LinkedHashMap.class);
-            } else if (mapClass.equals(NavigableMap.class) || mapClass.equals(SortedMap.class)) {
-                this.mapClass = mapClass.getClass().cast(TreeMap.class);
+            if (Map.class.equals(mapClass)) {
+                this.mapSupplier = () -> (T) new LinkedHashMap<K, V>();
+            } else if (NavigableMap.class.equals(mapClass) || SortedMap.class.equals(mapClass)) {
+                this.mapSupplier = () -> (T) new TreeMap<K, V>();
             } else {
                 throw new SerializationException(String.format("Unsupported map interface: %s", mapClass));
             }
+        } else if (EnumMap.class.equals(mapClass)) {
+            this.mapSupplier = () -> (T) (Map<?, ?>) new EnumMap(annotatedClass.getElementsClass(0).getType());
         } else {
-            this.mapClass = mapClass;
+            this.mapSupplier = () -> {
+                try {
+                    return mapClass.getConstructor().newInstance();
+                } catch (InstantiationException | IllegalAccessException | InvocationTargetException |
+                         NoSuchMethodException e) {
+                    throw new SerializationException(e);
+                }
+            };
         }
     }
 
@@ -51,19 +61,18 @@ public class MapSerializer<K, V, T extends Map<K, V>> extends Serializer<T> {
         int length = optionalLength.orElse(Integer.MAX_VALUE);
 
         T result = null;
+        long offset = 0;
         try {
-            result = mapClass.getConstructor().newInstance();
+            result = mapSupplier.get();
             for (int idx = 0; idx < length; idx++) {
+                offset = is.getCurrentOffset();
                 Object key = keySerializer.read(context, is);
                 Object value = valueSerializer.read(context, is);
                 result.put((K) key, (V) value);
             }
-        } catch (InstantiationException | IllegalAccessException | InvocationTargetException |
-                 NoSuchMethodException e) {
-            throw new SerializationException(e);
         } catch (EOFException eofException) {
-            if (optionalLength.isPresent()) {
-                throw eofException;
+            if (optionalLength.isPresent() || offset != is.getCurrentOffset()) {
+                throw new SerializationException("Unexpected end of stream", eofException);
             }
         }
 

@@ -60,7 +60,7 @@ public class BeanSerializer<T> extends Serializer<T> {
                 elementAnnotatedClasses = List.of(new AnnotatedClass<>((Class<?>) annotatedComponentType.getType(),
                         Arrays.asList(annotatedComponentType.getAnnotations())));
             } else {
-                throw new SerializationException(String.format("Cannot infer component type for field: %s", field.getName()));
+                throw new SerializationException(String.format("Cannot infer component type for class: %s field: %s", getObjectClass(), field.getName()));
             }
         } else if (Collection.class.isAssignableFrom(fieldType) || Map.class.isAssignableFrom(fieldType)) {
             if (field.getAnnotatedType() instanceof AnnotatedParameterizedType parameterizedType) {
@@ -70,7 +70,7 @@ public class BeanSerializer<T> extends Serializer<T> {
                         .map(at -> new AnnotatedClass<>((Class<Object>) at.getType(), Arrays.asList(at.getAnnotations())))
                         .collect(Collectors.toList());
             } else {
-                throw new SerializationException(String.format("Cannot infer element type for field: %s", field.getName()));
+                throw new SerializationException(String.format("Cannot infer element type for class: %s field: %s", getObjectClass(), field.getName()));
             }
         }
 
@@ -89,7 +89,7 @@ public class BeanSerializer<T> extends Serializer<T> {
             return result;
         } catch (IllegalArgumentException | IllegalAccessException | InstantiationException |
                  InvocationTargetException | NoSuchMethodException | SecurityException e) {
-            throw new SerializationException("Error during data deserialization", e);
+            throw new SerializationException(String.format("Error during data deserialization. Class: %s", getObjectClass()), e);
         }
     }
 

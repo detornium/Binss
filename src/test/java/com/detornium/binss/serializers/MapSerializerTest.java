@@ -2,6 +2,7 @@ package com.detornium.binss.serializers;
 
 import com.detornium.binss.AbstractTest;
 import com.detornium.binss.Binss;
+import com.detornium.binss.SerializationException;
 import com.detornium.binss.annotations.*;
 import lombok.Data;
 import org.junit.jupiter.api.Test;
@@ -11,18 +12,29 @@ import java.util.*;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.instanceOf;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class MapSerializerTest extends AbstractTest {
 
+    @Data
+    public static final class SimpleMapData {
+        @Order(0)
+        @RefPlaceholder("size")
+        @NumberType(Type.SIGNED_INT)
+        private Integer size;
+
+        @Order(1)
+        @SequenceLength(ref = "size")
+        private Map<@NullTerminatedStringType(20) String, @NumberType(Type.SIGNED_INT) Integer> map;
+    }
+
     @Test
     public void testSimpleMap() throws IOException {
-        TestSimpleMap input = new TestSimpleMap();
+        SimpleMapData input = new SimpleMapData();
         input.setMap(Map.of("key1", 123, "key2", 456));
 
-        Binss<TestSimpleMap> binss = new Binss<>(TestSimpleMap.class);
-        TestSimpleMap actual = writeRead(binss, binss, input);
+        Binss<SimpleMapData> binss = new Binss<>(SimpleMapData.class);
+        SimpleMapData actual = writeRead(binss, binss, input);
 
         assertNotNull(actual);
         assertEquals(2, actual.getSize());
@@ -33,13 +45,25 @@ public class MapSerializerTest extends AbstractTest {
         assertEquals(456, actual.getMap().get("key2"));
     }
 
+    @Data
+    public static final class SortedMapData {
+        @Order(0)
+        @RefPlaceholder("size")
+        @NumberType(Type.SIGNED_INT)
+        private Integer size;
+
+        @Order(1)
+        @SequenceLength(ref = "size")
+        private SortedMap<@NullTerminatedStringType(20) String, @NumberType(Type.SIGNED_INT) Integer> map;
+    }
+
     @Test
     public void testSortedMap() throws IOException {
-        TestSortedMap input = new TestSortedMap();
-        input.setMap(new TreeMap<>(Map.of("key2", 456, "key3", 789,"key1", 123)));
+        SortedMapData input = new SortedMapData();
+        input.setMap(new TreeMap<>(Map.of("key2", 456, "key3", 789, "key1", 123)));
 
-        Binss<TestSortedMap> binss = new Binss<>(TestSortedMap.class);
-        TestSortedMap actual = writeRead(binss, binss, input);
+        Binss<SortedMapData> binss = new Binss<>(SortedMapData.class);
+        SortedMapData actual = writeRead(binss, binss, input);
 
         assertNotNull(actual);
         assertEquals(3, actual.getSize());
@@ -51,13 +75,25 @@ public class MapSerializerTest extends AbstractTest {
         assertEquals(789, actual.getMap().get("key3"));
     }
 
+    @Data
+    public static final class SpecificMapData {
+        @Order(0)
+        @RefPlaceholder("size")
+        @NumberType(Type.SIGNED_INT)
+        private Integer size;
+
+        @Order(1)
+        @SequenceLength(ref = "size")
+        private HashMap<@NullTerminatedStringType(20) String, @NumberType(Type.SIGNED_INT) Integer> map;
+    }
+
     @Test
     public void testSpecificMap() throws IOException {
-        TestSpecificMap input = new TestSpecificMap();
-        input.setMap(new HashMap<>(Map.of("key2", 456, "key3", 789,"key1", 123)));
+        SpecificMapData input = new SpecificMapData();
+        input.setMap(new HashMap<>(Map.of("key2", 456, "key3", 789, "key1", 123)));
 
-        Binss<TestSpecificMap> binss = new Binss<>(TestSpecificMap.class);
-        TestSpecificMap actual = writeRead(binss, binss, input);
+        Binss<SpecificMapData> binss = new Binss<>(SpecificMapData.class);
+        SpecificMapData actual = writeRead(binss, binss, input);
 
         assertNotNull(actual);
         assertEquals(3, actual.getSize());
@@ -70,39 +106,74 @@ public class MapSerializerTest extends AbstractTest {
     }
 
     @Data
-    public static final class TestSimpleMap {
+    public static final class NoLengthSpecifiedMapData {
         @Order(0)
-        @RefPlaceholder("size")
-        @NumberType(Type.SIGNED_INT)
-        private Integer size;
-
-        @Order(1)
-        @SequenceLength(ref = "size")
         private Map<@NullTerminatedStringType(20) String, @NumberType(Type.SIGNED_INT) Integer> map;
     }
 
-    @Data
-    public static final class TestSortedMap {
-        @Order(0)
-        @RefPlaceholder("size")
-        @NumberType(Type.SIGNED_INT)
-        private Integer size;
 
-        @Order(1)
-        @SequenceLength(ref = "size")
-        private SortedMap<@NullTerminatedStringType(20) String, @NumberType(Type.SIGNED_INT) Integer> map;
+    @Test
+    public void testNoLengthSpecifiedMap() throws IOException {
+        NoLengthSpecifiedMapData input = new NoLengthSpecifiedMapData();
+        input.setMap(new HashMap<>(Map.of("key2", 456, "key3", 789, "key1", 123)));
+
+        Binss<NoLengthSpecifiedMapData> binss = new Binss<>(NoLengthSpecifiedMapData.class);
+        NoLengthSpecifiedMapData actual = writeRead(binss, binss, input);
+
+        assertNotNull(actual);
+        assertNotNull(actual.getMap());
+        assertThat(actual.getMap(), instanceOf(HashMap.class));
+        assertEquals(3, actual.getMap().size());
+        assertEquals(123, actual.getMap().get("key1"));
+        assertEquals(456, actual.getMap().get("key2"));
+        assertEquals(789, actual.getMap().get("key3"));
     }
 
     @Data
-    public static final class TestSpecificMap {
+    public static final class NoLengthSpecifiedMapCorruptedData {
         @Order(0)
-        @RefPlaceholder("size")
-        @NumberType(Type.SIGNED_INT)
-        private Integer size;
+        private Map<@NullTerminatedStringType(20) String, @NumberType(Type.SIGNED_INT) Integer> map;
 
         @Order(1)
-        @SequenceLength(ref = "size")
-        private HashMap<@NullTerminatedStringType(20) String, @NumberType(Type.SIGNED_INT) Integer> map;
+        private @NumberType(Type.SIGNED_BYTE) byte byteValue = 123;
+    }
+
+    @Test
+    public void testNoLengthSpecifiedMapCorrupted() {
+        NoLengthSpecifiedMapCorruptedData input = new NoLengthSpecifiedMapCorruptedData();
+        input.setMap(new HashMap<>(Map.of("key2", 456, "key3", 789, "key1", 123)));
+
+        Binss<NoLengthSpecifiedMapCorruptedData> binssWrite = new Binss<>(NoLengthSpecifiedMapCorruptedData.class);
+        Binss<NoLengthSpecifiedMapData> binssRead = new Binss<>(NoLengthSpecifiedMapData.class);
+
+        assertThrows(SerializationException.class, () -> writeRead(binssWrite, binssRead, input));
+    }
+
+    public enum TestEnum {
+        A, B, C, D, E, F, G, H, I, J
+    }
+
+    @Data
+    public static class EnumMapData {
+        @Order(0)
+        private EnumMap<@EnumType(Type.SIGNED_BYTE) TestEnum, @NumberType(Type.SIGNED_INT) Integer> map;
+    }
+
+    @Test
+    public void testEnumMap() throws IOException {
+        EnumMapData input = new EnumMapData();
+        input.setMap(new EnumMap<>(Map.of(TestEnum.A, 123, TestEnum.B, 456, TestEnum.C, 789)));
+
+        Binss<EnumMapData> binss = new Binss<>(EnumMapData.class);
+        EnumMapData actual = writeRead(binss, binss, input);
+
+        assertNotNull(actual);
+        assertNotNull(actual.getMap());
+        assertThat(actual.getMap(), instanceOf(EnumMap.class));
+        assertEquals(3, actual.getMap().size());
+        assertEquals(123, actual.getMap().get(TestEnum.A));
+        assertEquals(456, actual.getMap().get(TestEnum.B));
+        assertEquals(789, actual.getMap().get(TestEnum.C));
     }
 
 }

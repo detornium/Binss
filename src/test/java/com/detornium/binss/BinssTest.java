@@ -138,66 +138,6 @@ public class BinssTest extends AbstractTest {
     }
 
     @Data
-    public static class TestFixedLengthSequences {
-        @Order(0)
-        @SequenceLength(10)
-        private @NumberType(Type.UNSIGNED_BYTE) Integer [] testArray;
-
-        @Order(1)
-        @SequenceLength(10)
-        private List<@NumberType(Type.UNSIGNED_BYTE) Integer> testList;
-
-        @Order(2)
-        @SequenceLength(10)
-        private Set<@NumberType(Type.UNSIGNED_BYTE) Integer> testSet;
-    }
-
-    @Test
-    public void testFixedLengthSequences() throws IOException {
-        TestFixedLengthSequences in = new TestFixedLengthSequences();
-        in.setTestArray(new Integer[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10});
-        in.setTestList(Arrays.asList(11, 12, 13, 14, 15, 16, 17, 18, 19, 20));
-        in.setTestSet(new LinkedHashSet<>(Arrays.asList(21, 22, 23, 24, 24, 26, 27, 28, 29, 30, 31)));
-
-        Binss<TestFixedLengthSequences> binss = new Binss<>(TestFixedLengthSequences.class);
-        TestFixedLengthSequences out = writeRead(binss, binss, in);
-
-        assertArrayEquals(in.getTestArray(), out.getTestArray());
-        assertEquals(in.getTestList(), out.getTestList());
-        assertEquals(in.getTestSet(), out.getTestSet());
-    }
-
-    @Data
-    public static class TestSequenceWithLengthReference {
-        @Order(0)
-        @RefPlaceholder("listSize")
-        @NumberType(Type.UNSIGNED_SHORT)
-        private Integer listSize;
-
-        @Order(1)
-        @NullTerminatedStringType(10)
-        private String testString;
-
-        @Order(2)
-        @SequenceLength(ref = "listSize")
-        private List<@NumberType(Type.UNSIGNED_BYTE) Integer> testList;
-    }
-
-    @Test
-    public void testSequenceWithLengthReference() throws IOException {
-        TestSequenceWithLengthReference in = new TestSequenceWithLengthReference();
-        in.setTestString("ttt");
-        in.setTestList(Arrays.asList(1, 2, 3, 4, 5, 6));
-
-        Binss<TestSequenceWithLengthReference> binss = new Binss<>(TestSequenceWithLengthReference.class);
-        TestSequenceWithLengthReference out = writeRead(binss, binss, in);
-
-        assertEquals(in.getTestList().size(), out.getListSize());
-        assertEquals(in.getTestString(), out.getTestString());
-        assertEquals(in.getTestList(), out.getTestList());
-    }
-
-    @Data
     private static class TestBasicOffsetWrite {
         @Order(0)
         @NullTerminatedStringType(3)

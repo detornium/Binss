@@ -28,54 +28,54 @@ public class NumberSerializer<T> extends Serializer<T> {
 
         switch (numberType.value()) {
             case UNSIGNED_BYTE -> {
-                this.readFunction = prepareReadFunction(BinaryInputStream::readUnsignedByte, Integer.class, clazz, valueConverterProvider);
-                this.writeFunction = prepareWriteFunction(BinaryOutputStream::writeUnsignedByte, clazz, Integer.class, valueConverterProvider);
+                this.readFunction = prepareReadFunction((c, is) -> is.readUnsignedByte(), Integer.class, clazz, valueConverterProvider);
+                this.writeFunction = prepareWriteFunction((c, os, v) -> os.writeUnsignedByte(v), clazz, Integer.class, valueConverterProvider);
                 this.nullValueMapper = () -> (T) Integer.valueOf(0);
             }
             case SIGNED_BYTE -> {
-                this.readFunction = prepareReadFunction(BinaryInputStream::readByte, Byte.class, clazz, valueConverterProvider);
-                this.writeFunction = prepareWriteFunction(BinaryOutputStream::writeByte, clazz, Byte.class, valueConverterProvider);
+                this.readFunction = prepareReadFunction((c, is) -> is.readByte(), Byte.class, clazz, valueConverterProvider);
+                this.writeFunction = prepareWriteFunction((c, os, v) -> os.writeByte(v), clazz, Byte.class, valueConverterProvider);
                 this.nullValueMapper = () -> (T) Byte.valueOf((byte) 0);
             }
             case UNSIGNED_SHORT -> {
-                this.readFunction = prepareReadFunction(BinaryInputStream::readUnsignedShort, Integer.class, clazz, valueConverterProvider);
-                this.writeFunction = prepareWriteFunction(BinaryOutputStream::writeUnsignedShort, clazz, Integer.class, valueConverterProvider);
+                this.readFunction = prepareReadFunction((c, is) -> is.readUnsignedShort(), Integer.class, clazz, valueConverterProvider);
+                this.writeFunction = prepareWriteFunction((c, os, v) -> os.writeUnsignedShort(v), clazz, Integer.class, valueConverterProvider);
                 this.nullValueMapper = () -> (T) Integer.valueOf(0);
             }
             case SIGNED_SHORT -> {
-                this.readFunction = prepareReadFunction(BinaryInputStream::readShort, Short.class, clazz, valueConverterProvider);
-                this.writeFunction = prepareWriteFunction(BinaryOutputStream::writeShort, clazz, Short.class, valueConverterProvider);
+                this.readFunction = prepareReadFunction((c, is) -> is.readShort(), Short.class, clazz, valueConverterProvider);
+                this.writeFunction = prepareWriteFunction((c, os, v) -> os.writeShort(v), clazz, Short.class, valueConverterProvider);
                 this.nullValueMapper = () -> (T) Short.valueOf((short) 0);
             }
             case UNSIGNED_INT -> {
-                this.readFunction = prepareReadFunction(BinaryInputStream::readUnsignedInt, Long.class, clazz, valueConverterProvider);
-                this.writeFunction = prepareWriteFunction(BinaryOutputStream::writeUnsignedInt, clazz, Long.class, valueConverterProvider);
+                this.readFunction = prepareReadFunction((c, is) -> is.readUnsignedInt(), Long.class, clazz, valueConverterProvider);
+                this.writeFunction = prepareWriteFunction((c, os, v) -> os.writeUnsignedInt(v), clazz, Long.class, valueConverterProvider);
                 this.nullValueMapper = () -> (T) Long.valueOf(0);
             }
             case SIGNED_INT -> {
-                this.readFunction = prepareReadFunction(BinaryInputStream::readInt, Integer.class, clazz, valueConverterProvider);
-                this.writeFunction = prepareWriteFunction(BinaryOutputStream::writeInt, clazz, Integer.class, valueConverterProvider);
+                this.readFunction = prepareReadFunction((c, is) -> is.readInt(), Integer.class, clazz, valueConverterProvider);
+                this.writeFunction = prepareWriteFunction((c, os, v) -> os.writeInt(v), clazz, Integer.class, valueConverterProvider);
                 this.nullValueMapper = () -> (T) Integer.valueOf(0);
             }
             case SIGNED_LONG -> {
-                this.readFunction = prepareReadFunction(BinaryInputStream::readLong, Long.class, clazz, valueConverterProvider);
-                this.writeFunction = prepareWriteFunction(BinaryOutputStream::writeLong, clazz, Long.class, valueConverterProvider);
+                this.readFunction = prepareReadFunction((c, is) -> is.readLong(), Long.class, clazz, valueConverterProvider);
+                this.writeFunction = prepareWriteFunction((c, os, v) -> os.writeLong(v), clazz, Long.class, valueConverterProvider);
                 this.nullValueMapper = () -> (T) Long.valueOf(0);
             }
             case FLOAT -> {
-                this.readFunction = prepareReadFunction(BinaryInputStream::readFloat, Float.class, clazz, valueConverterProvider);
-                this.writeFunction = prepareWriteFunction(BinaryOutputStream::writeFloat, clazz, Float.class, valueConverterProvider);
+                this.readFunction = prepareReadFunction((c, is) -> is.readFloat(), Float.class, clazz, valueConverterProvider);
+                this.writeFunction = prepareWriteFunction((c, os, v) -> os.writeFloat(v), clazz, Float.class, valueConverterProvider);
                 this.nullValueMapper = () -> (T) Float.valueOf(0);
             }
             case DOUBLE -> {
-                this.readFunction = prepareReadFunction(BinaryInputStream::readDouble, Double.class, clazz, valueConverterProvider);
-                this.writeFunction = prepareWriteFunction(BinaryOutputStream::writeDouble, clazz, Double.class, valueConverterProvider);
+                this.readFunction = prepareReadFunction((c, is) -> is.readDouble(), Double.class, clazz, valueConverterProvider);
+                this.writeFunction = prepareWriteFunction((c, os, v) -> os.writeDouble(v), clazz, Double.class, valueConverterProvider);
                 this.nullValueMapper = () -> (T) Double.valueOf(0);
             }
             case STRING -> {
                 int length = numberType.length();
-                this.readFunction = prepareReadFunction(is -> is.readNullTerminatedString(length), String.class, clazz, valueConverterProvider);
-                this.writeFunction = prepareWriteFunction((os, str) -> os.writeNullTerminatedString(str, length), clazz, String.class, valueConverterProvider);
+                this.readFunction = prepareReadFunction((c, is) -> is.readNullTerminatedString(length), String.class, clazz, valueConverterProvider);
+                this.writeFunction = prepareWriteFunction((c, os, str) -> os.writeNullTerminatedString(str, length), clazz, String.class, valueConverterProvider);
                 this.nullValueMapper = () -> (T) "0";
             }
         }
@@ -83,12 +83,12 @@ public class NumberSerializer<T> extends Serializer<T> {
 
     private <S> ReadFunction<T> prepareReadFunction(ReadFunction<S> readFunction, Class<S> srcClass, Class<T> resClass, ValueConverterProvider valueConverterProvider) {
         var converter = resClass != srcClass ? provideValueConverter(srcClass, resClass, valueConverterProvider) : null;
-        return converter == null ? is -> (T) readFunction.read(is) : is -> converter.convert(readFunction.read(is));
+        return converter == null ? (c, is) -> (T) readFunction.read(c, is) : (c, is) -> converter.convert(readFunction.read(c, is));
     }
 
     private <S> WriteFunction<T> prepareWriteFunction(WriteFunction<S> writeFunction, Class<T> srcClass, Class<S> resClass, ValueConverterProvider valueConverterProvider) {
         var converter = resClass != srcClass ? provideValueConverter(srcClass, resClass, valueConverterProvider) : null;
-        return converter == null ? (os, obj) -> writeFunction.write(os, (S) obj) : (os, obj) -> writeFunction.write(os, converter.convert(obj));
+        return converter == null ? (c, os, obj) -> writeFunction.write(c, os, (S) obj) : (c, os, obj) -> writeFunction.write(c, os, converter.convert(obj));
     }
 
     private <S, R> ValueConverter<S, R> provideValueConverter(Class<S> srcClass, Class<R> resClass, ValueConverterProvider valueConverterProvider) {
@@ -97,7 +97,7 @@ public class NumberSerializer<T> extends Serializer<T> {
 
     @Override
     public T read(DeserializationContext context, BinaryInputStream is) throws IOException, SerializationException {
-        return readFunction.read(is);
+        return readFunction.read(context, is);
     }
 
     @Override
@@ -106,7 +106,7 @@ public class NumberSerializer<T> extends Serializer<T> {
             obj = nullValueMapper.get();
         }
 
-        writeFunction.write(os, obj);
+        writeFunction.write(context, os, obj);
     }
 
 }

@@ -27,26 +27,26 @@ public class EnumSerializer<T extends Enum<T>> extends Serializer<T> {
 
         switch (enumType.value()) {
             case UNSIGNED_BYTE ->
-                    initReadWriteFunctions(BinaryInputStream::readUnsignedByte, BinaryOutputStream::writeUnsignedByte, Integer.class, enumType, context);
+                    initReadWriteFunctions((c, is) -> is.readUnsignedByte(), (c, os, v) -> os.writeUnsignedByte(v), Integer.class, enumType, context);
             case SIGNED_BYTE ->
-                    initReadWriteFunctions(BinaryInputStream::readByte, BinaryOutputStream::writeByte, Byte.class, enumType, context);
+                    initReadWriteFunctions((c, is) -> is.readByte(), (c, os, v) -> os.writeByte(v), Byte.class, enumType, context);
             case UNSIGNED_SHORT ->
-                    initReadWriteFunctions(BinaryInputStream::readUnsignedShort, BinaryOutputStream::writeUnsignedShort, Integer.class, enumType, context);
+                    initReadWriteFunctions((c, is) -> is.readUnsignedShort(), (c, os, v) -> os.writeUnsignedShort(v), Integer.class, enumType, context);
             case SIGNED_SHORT ->
-                    initReadWriteFunctions(BinaryInputStream::readShort, BinaryOutputStream::writeShort, Short.class, enumType, context);
+                    initReadWriteFunctions((c, is) -> is.readShort(), (c, os, v) -> os.writeShort(v), Short.class, enumType, context);
             case UNSIGNED_INT ->
-                    initReadWriteFunctions(BinaryInputStream::readUnsignedInt, BinaryOutputStream::writeUnsignedInt, Long.class, enumType, context);
+                    initReadWriteFunctions((c, is) -> is.readUnsignedInt(), (c, os, v) -> os.writeUnsignedInt(v), Long.class, enumType, context);
             case SIGNED_INT ->
-                    initReadWriteFunctions(BinaryInputStream::readInt, BinaryOutputStream::writeInt, Integer.class, enumType, context);
+                    initReadWriteFunctions((c, is) -> is.readInt(), (c, os, v) -> os.writeInt(v), Integer.class, enumType, context);
             case SIGNED_LONG ->
-                    initReadWriteFunctions(BinaryInputStream::readLong, BinaryOutputStream::writeLong, Long.class, enumType, context);
+                    initReadWriteFunctions((c, is) -> is.readLong(), (c, os, v) -> os.writeLong(v), Long.class, enumType, context);
             case FLOAT ->
-                    initReadWriteFunctions(BinaryInputStream::readFloat, BinaryOutputStream::writeFloat, Float.class, enumType, context);
+                    initReadWriteFunctions((c, is) -> is.readFloat(), (c, os, v) -> os.writeFloat(v), Float.class, enumType, context);
             case DOUBLE ->
-                    initReadWriteFunctions(BinaryInputStream::readDouble, BinaryOutputStream::writeDouble, Double.class, enumType, context);
+                    initReadWriteFunctions((c, is) -> is.readDouble(), (c, os, v) -> os.writeDouble(v), Double.class, enumType, context);
             case STRING -> {
                 int length = enumType.length();
-                initReadWriteFunctions(is -> is.readNullTerminatedString(length), (os, str) -> os.writeNullTerminatedString(str, length), String.class, enumType, context);
+                initReadWriteFunctions((c, is) -> is.readNullTerminatedString(length), (c, os, str) -> os.writeNullTerminatedString(str, length), String.class, enumType, context);
             }
         }
     }
@@ -61,12 +61,12 @@ public class EnumSerializer<T extends Enum<T>> extends Serializer<T> {
         Class<I> internalRepresentationClass = transformer.getValueType();
 
         ValueConverter<S, I> readConverter = storageClass != internalRepresentationClass ? provideValueConverter(storageClass, internalRepresentationClass, valueConverterProvider) : null;
-        ReadFunction<I> internalReadFunction = readConverter == null ? (is) -> (I) readFunction.read(is) : (is) -> readConverter.convert(readFunction.read(is));
-        this.readFunction = (is) -> transformer.valueToEnum(internalReadFunction.read(is));
+        ReadFunction<I> internalReadFunction = readConverter == null ? (c, is) -> (I) readFunction.read(c, is) : (c, is) -> readConverter.convert(readFunction.read(c, is));
+        this.readFunction = (c, is) -> transformer.valueToEnum(internalReadFunction.read(c, is));
 
         ValueConverter<I, S> writeConverter = storageClass != internalRepresentationClass ? provideValueConverter(internalRepresentationClass, storageClass, valueConverterProvider) : null;
-        WriteFunction<I> internalWriteFunction = writeConverter == null ? (os, obj) -> writeFunction.write(os, (S) obj) : (os, obj) -> writeFunction.write(os, writeConverter.convert(obj));
-        this.writeFunction = (os, obj) -> internalWriteFunction.write(os, transformer.enumToValue(obj));
+        WriteFunction<I> internalWriteFunction = writeConverter == null ? (c, os, obj) -> writeFunction.write(c, os, (S) obj) : (c, os, obj) -> writeFunction.write(c, os, writeConverter.convert(obj));
+        this.writeFunction = (c, os, obj) -> internalWriteFunction.write(c, os, transformer.enumToValue(obj));
     }
 
     @SuppressWarnings("unchecked")
@@ -85,7 +85,7 @@ public class EnumSerializer<T extends Enum<T>> extends Serializer<T> {
 
     @Override
     public T read(DeserializationContext context, BinaryInputStream is) throws IOException {
-        return readFunction.read(is);
+        return readFunction.read(context, is);
     }
 
     @Override
@@ -94,7 +94,7 @@ public class EnumSerializer<T extends Enum<T>> extends Serializer<T> {
             throw new SerializationException("Null cannot be serialized");
         }
 
-        writeFunction.write(os, obj);
+        writeFunction.write(context, os, obj);
     }
 
     private interface EnumTransformer<T, E extends Enum<E>> {
