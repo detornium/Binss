@@ -10,14 +10,11 @@ import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
-import java.util.Arrays;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -335,6 +332,76 @@ public class BinssTest extends AbstractTest {
                 binss.serialize(os, in);
             }
         });
+    }
+
+    @Data
+    public static class InSimpleData {
+        @Order(0)
+        @NumberType(Type.SIGNED_BYTE)
+        private byte testByte;
+
+        @Order(1)
+        @NumberType(Type.UNSIGNED_BYTE)
+        private short testUnsignedByte;
+
+        @Order(2)
+        @NumberType(Type.SIGNED_SHORT)
+        private short testShort;
+
+        @Order(3)
+        @NumberType(Type.UNSIGNED_SHORT)
+        private int testUnsignedShort;
+
+        @Order(4)
+        @NumberType(Type.SIGNED_INT)
+        private int testInt;
+
+        @Order(5)
+        @NumberType(Type.UNSIGNED_INT)
+        private long testUnsignedInt;
+
+        @Order(6)
+        @NumberType(Type.SIGNED_LONG)
+        private long testLong;
+
+        @Order(7)
+        @NumberType(Type.FLOAT)
+        private float testFloat;
+
+        @Order(8)
+        @NumberType(Type.DOUBLE)
+        private double testDouble;
+
+        @Order(9)
+        @NumberType(Type.FLOAT)
+        private float testSignedFloat;
+
+        @Order(10)
+        @NumberType(Type.DOUBLE)
+        private double testSignedDouble;
+    }
+
+    @Test
+    public void testLoadSimpleData() throws IOException {
+        Binss<InSimpleData> binss = new Binss<>(InSimpleData.class);
+        try (InputStream is = getClass().getResourceAsStream("/simple_data.bin")){
+
+            InSimpleData data = binss.deserialize(is);
+
+            assertNotNull(data);
+
+            assertEquals(-112, data.getTestByte());
+            assertEquals(150, data.getTestUnsignedByte());
+            assertEquals(-2333, data.getTestShort());
+            assertEquals(3323, data.getTestUnsignedShort());
+            assertEquals(-140044, data.getTestInt());
+            assertEquals(1000099, data.getTestUnsignedInt());
+            assertEquals(-333333343, data.getTestLong());
+            assertEquals(1.1245, data.getTestFloat(), 0.00001);
+            assertEquals(2.432424, data.getTestDouble(), 0.0000001);
+            assertEquals(-1.1245, data.getTestSignedFloat(), 0.00001);
+            assertEquals(-2.432424, data.getTestSignedDouble(), 0.0000001);
+        }
     }
 
 }

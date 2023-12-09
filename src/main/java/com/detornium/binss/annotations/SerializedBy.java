@@ -14,7 +14,7 @@ import java.lang.annotation.Target;
  * applied to annotation, field or class.
  */
 @Retention(RetentionPolicy.RUNTIME)
-@Target({ElementType.TYPE, ElementType.FIELD, ElementType.ANNOTATION_TYPE, ElementType.TYPE_USE})
+@Target({ElementType.TYPE, ElementType.ANNOTATION_TYPE, ElementType.TYPE_USE})
 public @interface SerializedBy {
     Class<? extends Serializer> value();
 }

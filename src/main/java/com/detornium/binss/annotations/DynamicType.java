@@ -6,11 +6,11 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 @Retention(RetentionPolicy.RUNTIME)
-@Target({ElementType.FIELD, ElementType.TYPE_USE})
+@Target(ElementType.TYPE_USE)
 public @interface DynamicType {
     Selector[] value();
 
-    public @interface Selector {
+    @interface Selector {
         Condition condition();
 
         Class<?> type();

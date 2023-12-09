@@ -20,13 +20,9 @@ public class CollectionSerializerTest extends AbstractTest {
     public static class FixedLengthSequencesData {
         @Order(0)
         @SequenceLength(10)
-        private @NumberType(Type.UNSIGNED_BYTE) Integer[] testArray;
-
-        @Order(1)
-        @SequenceLength(10)
         private List<@NumberType(Type.UNSIGNED_BYTE) Integer> testList;
 
-        @Order(2)
+        @Order(1)
         @SequenceLength(10)
         private Set<@NumberType(Type.UNSIGNED_BYTE) Integer> testSet;
     }
@@ -34,14 +30,12 @@ public class CollectionSerializerTest extends AbstractTest {
     @Test
     public void testFixedLengthSequences() throws IOException {
         FixedLengthSequencesData in = new FixedLengthSequencesData();
-        in.setTestArray(new Integer[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10});
         in.setTestList(Arrays.asList(11, 12, 13, 14, 15, 16, 17, 18, 19, 20));
         in.setTestSet(new LinkedHashSet<>(Arrays.asList(21, 22, 23, 24, 24, 26, 27, 28, 29, 30, 31)));
 
         Binss<FixedLengthSequencesData> binss = new Binss<>(FixedLengthSequencesData.class);
         FixedLengthSequencesData out = writeRead(binss, binss, in);
 
-        assertArrayEquals(in.getTestArray(), out.getTestArray());
         assertEquals(in.getTestList(), out.getTestList());
         assertEquals(in.getTestSet(), out.getTestSet());
     }

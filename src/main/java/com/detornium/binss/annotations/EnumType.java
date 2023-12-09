@@ -6,7 +6,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 @Retention(RetentionPolicy.RUNTIME)
-@Target({ElementType.FIELD, ElementType.TYPE_USE})
+@Target(ElementType.TYPE_USE)
 @SerializedBy(com.detornium.binss.serializers.EnumSerializer.class)
 public @interface EnumType {
     Type value();

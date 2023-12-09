@@ -35,8 +35,6 @@ public class SerializerProvider {
             serializerClass = OffsetSerializer.class;
         } else if (annotatedClass.getAnnotationByClass(RefPlaceholder.class).isPresent()) {
             serializerClass = RefSerializer.class;
-        } else if (clazz.isArray()) {
-            serializerClass = ArraySerializer.class;
         } else if (annotatedClass.getAnnotationByClass(DynamicType.class).isPresent()) {
             serializerClass = DynamicTypeSerializer.class;
         } else if (annotatedClass.getAnnotationByClass(ImplementedBy.class).isPresent()) {
@@ -61,7 +59,9 @@ public class SerializerProvider {
             }
 
             if (serializerClass == null) {
-                if (Collection.class.isAssignableFrom(clazz)) {
+                if (clazz.isArray()) {
+                    serializerClass = ArraySerializer.class;
+                } else if (Collection.class.isAssignableFrom(clazz)) {
                     serializerClass = CollectionSerializer.class;
                 } else if (Map.class.isAssignableFrom(clazz)) {
                     serializerClass = MapSerializer.class;

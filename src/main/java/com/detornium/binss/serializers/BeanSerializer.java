@@ -7,7 +7,6 @@ import com.detornium.binss.io.BinaryOutputStream;
 import com.detornium.binss.providers.SerializerProvider;
 
 import java.io.IOException;
-import java.lang.annotation.Annotation;
 import java.lang.reflect.*;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -25,7 +24,7 @@ public class BeanSerializer<T> extends Serializer<T> {
         return Arrays.stream(clazz.getDeclaredFields())
                 .map((field) -> toFieldSpec(serializerProvider, field))
                 .filter(Objects::nonNull)
-                .sorted(Comparator.comparing(FieldSpec::getOrder))
+                .sorted(Comparator.comparing(FieldSpec::order))
                 .collect(Collectors.toList());
     }
 
@@ -36,45 +35,46 @@ public class BeanSerializer<T> extends Serializer<T> {
             Order order = field.getAnnotation(Order.class);
 
             if (order != null) {
-                result = new FieldSpec();
-                result.setOrder(order.value());
-                result.setField(field);
-                result.setSerializer(provideFieldSerializer(serializerProvider, field));
+                result = new FieldSpec(order.value(), field, provideFieldSerializer(serializerProvider, field));
+                field.setAccessible(true);
             }
-
-            field.setAccessible(true);
         }
 
         return result;
     }
 
-    private Serializer<Object> provideFieldSerializer(SerializerProvider serializerProvider, Field field) {
-        List<Annotation> annotations = Arrays.asList(field.getDeclaredAnnotations());
-        Class<Object> fieldType = (Class<Object>) field.getType();
-        List<AnnotatedClass<?>> elementAnnotatedClasses = null;
+    private Serializer<?> provideFieldSerializer(SerializerProvider serializerProvider, Field field) {
+        return serializerProvider.provide(buildAnnotatedClassFromAnnotatedType(field.getAnnotatedType()));
+    }
 
-        if (fieldType.isArray()) {
-            if (field.getAnnotatedType() instanceof AnnotatedArrayType arrayType) {
-                AnnotatedType annotatedComponentType = arrayType.getAnnotatedGenericComponentType();
+    private AnnotatedClass<?> buildAnnotatedClassFromAnnotatedType(AnnotatedType annotatedType) {
+        List<AnnotatedClass<?>> elementsClasses = new ArrayList<>();
 
-                elementAnnotatedClasses = List.of(new AnnotatedClass<>((Class<?>) annotatedComponentType.getType(),
-                        Arrays.asList(annotatedComponentType.getAnnotations())));
-            } else {
-                throw new SerializationException(String.format("Cannot infer component type for class: %s field: %s", getObjectClass(), field.getName()));
+        Class<?> clazz = null;
+
+        if (annotatedType instanceof AnnotatedArrayType arrayType) {
+            AnnotatedClass<?> componentAnnotatedClass = buildAnnotatedClassFromAnnotatedType(arrayType.getAnnotatedGenericComponentType());
+            elementsClasses.add(componentAnnotatedClass);
+            clazz = Array.newInstance(componentAnnotatedClass.getType(), 0).getClass();
+        } else if (annotatedType instanceof AnnotatedParameterizedType annotatedParameterizedType) {
+            AnnotatedType[] argAnnotatedTypes = annotatedParameterizedType.getAnnotatedActualTypeArguments();
+
+            for (AnnotatedType argAnnotatedType : argAnnotatedTypes) {
+                elementsClasses.add(buildAnnotatedClassFromAnnotatedType(argAnnotatedType));
             }
-        } else if (Collection.class.isAssignableFrom(fieldType) || Map.class.isAssignableFrom(fieldType)) {
-            if (field.getAnnotatedType() instanceof AnnotatedParameterizedType parameterizedType) {
-                AnnotatedType[] annotatedTypes = parameterizedType.getAnnotatedActualTypeArguments();
 
-                elementAnnotatedClasses = Arrays.stream(annotatedTypes)
-                        .map(at -> new AnnotatedClass<>((Class<Object>) at.getType(), Arrays.asList(at.getAnnotations())))
-                        .collect(Collectors.toList());
-            } else {
-                throw new SerializationException(String.format("Cannot infer element type for class: %s field: %s", getObjectClass(), field.getName()));
+            if (annotatedType.getType() instanceof ParameterizedType parameterizedType && parameterizedType.getRawType() instanceof Class<?> typeClass) {
+                clazz = typeClass;
             }
+        } else if (annotatedType.getType() instanceof Class<?> typeClass) {
+            clazz = typeClass;
         }
 
-        return serializerProvider.provide(new AnnotatedClass<>(fieldType, annotations, elementAnnotatedClasses));
+        if (clazz == null) {
+            throw new SerializationException("Unable to build annotated class from annotated type: %s".formatted(annotatedType.getType()));
+        }
+
+        return new AnnotatedClass<>(clazz, Arrays.asList(annotatedType.getAnnotations()), elementsClasses);
     }
 
     @Override
@@ -82,8 +82,8 @@ public class BeanSerializer<T> extends Serializer<T> {
         try {
             T result = getObjectClass().getConstructor().newInstance();
             for (FieldSpec fieldSpec : fieldsSpecs) {
-                Object value = fieldSpec.getSerializer().read(context, is);
-                fieldSpec.getField().set(result, value);
+                Object value = fieldSpec.serializer().read(context, is);
+                fieldSpec.field().set(result, value);
             }
 
             return result;
@@ -97,42 +97,14 @@ public class BeanSerializer<T> extends Serializer<T> {
     public void write(SerializationContext context, BinaryOutputStream os, T obj) throws IOException, SerializationException {
         try {
             for (FieldSpec fieldSpec : fieldsSpecs) {
-                var value = fieldSpec.getField().get(obj);
-                fieldSpec.getSerializer().write(context, os, value);
+                var value = fieldSpec.field().get(obj);
+                ((Serializer<Object>) fieldSpec.serializer()).write(context, os, value);
             }
         } catch (IllegalArgumentException | IllegalAccessException e) {
             throw new SerializationException("Error during data deserialization", e);
         }
     }
 
-    private static class FieldSpec {
-        private int order;
-        private Field field;
-        private Serializer<Object> serializer;
-
-        public int getOrder() {
-            return order;
-        }
-
-        public void setOrder(int order) {
-            this.order = order;
-        }
-
-        public Field getField() {
-            return field;
-        }
-
-        public void setField(Field field) {
-            this.field = field;
-        }
-
-        public Serializer<Object> getSerializer() {
-            return serializer;
-        }
-
-        public void setSerializer(Serializer<Object> serializer) {
-            this.serializer = serializer;
-        }
+    private record FieldSpec(int order, Field field, Serializer<?> serializer) {
     }
-
 }

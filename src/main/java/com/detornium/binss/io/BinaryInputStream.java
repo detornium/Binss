@@ -28,10 +28,9 @@ public class BinaryInputStream extends FilterInputStream {
     @Override
     public int read(byte[] b, int off, int len) throws IOException {
         int bytesCount = super.read(b, off, len);
-        if (bytesCount == EOF) {
-            throw new EOFException();
+        if (bytesCount > 0) {
+            offset += bytesCount;
         }
-        offset += bytesCount;
         return bytesCount;
     }
 
