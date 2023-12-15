@@ -10,8 +10,9 @@ import java.util.LinkedList;
 public class BinaryOutputStream extends FilterOutputStream {
     private long offset;
     protected OutputStream originalOut;
+    private final byte[] writeBuffer = new byte[8];
 
-    private LinkedList<SubStream> subStreams = new LinkedList<>();
+    private final LinkedList<SubStream> subStreams = new LinkedList<>();
 
     public BinaryOutputStream(OutputStream out, long startOffset) {
         this(out);
@@ -64,43 +65,37 @@ public class BinaryOutputStream extends FilterOutputStream {
     }
 
     public final void writeUnsignedShort(int s) throws IOException {
-        out.write((s >> 0) & 0xFF);
-        out.write((s >> 8) & 0xFF);
-        incrementOffset(2);
+        writeShort((short) s);
     }
 
     public final void writeShort(short s) throws IOException {
-        out.write((s >>> 0) & 0xFF);
-        out.write((s >>> 8) & 0xFF);
-        incrementOffset(2);
+        writeBuffer[0] = (byte) (s & 0xFF);
+        writeBuffer[1] = (byte) ((s >> 8) & 0xFF);
+        write(writeBuffer, 0, Short.BYTES);
     }
 
     public final void writeUnsignedInt(long i) throws IOException {
-        out.write((int) (i >> 0) & 0xFF);
-        out.write((int) (i >> 8) & 0xFF);
-        out.write((int) (i >> 16) & 0xFF);
-        out.write((int) (i >> 24) & 0xFF);
-        incrementOffset(4);
+        writeInt((int) i);
     }
 
     public final void writeInt(int i) throws IOException {
-        out.write((i >>> 0) & 0xFF);
-        out.write((i >>> 8) & 0xFF);
-        out.write((i >>> 16) & 0xFF);
-        out.write((i >>> 24) & 0xFF);
-        incrementOffset(4);
+        writeBuffer[0] = (byte) (i & 0xFF);
+        writeBuffer[1] = (byte) ((i >> 8) & 0xFF);
+        writeBuffer[2] = (byte) ((i >> 16) & 0xFF);
+        writeBuffer[3] = (byte) ((i >> 24) & 0xFF);
+        write(writeBuffer, 0, Integer.BYTES);
     }
 
     public final void writeLong(long l) throws IOException {
-        out.write((int) (l >>> 0) & 0xFF);
-        out.write((int) (l >>> 8) & 0xFF);
-        out.write((int) (l >>> 16) & 0xFF);
-        out.write((int) (l >>> 24) & 0xFF);
-        out.write((int) (l >>> 32) & 0xFF);
-        out.write((int) (l >>> 40) & 0xFF);
-        out.write((int) (l >>> 48) & 0xFF);
-        out.write((int) (l >>> 56) & 0xFF);
-        incrementOffset(8);
+        writeBuffer[0] = (byte) (l & 0xFF);
+        writeBuffer[1] = (byte) ((l >> 8) & 0xFF);
+        writeBuffer[2] = (byte) ((l >> 16) & 0xFF);
+        writeBuffer[3] = (byte) ((l >> 24) & 0xFF);
+        writeBuffer[4] = (byte) ((l >> 32) & 0xFF);
+        writeBuffer[5] = (byte) ((l >> 40) & 0xFF);
+        writeBuffer[6] = (byte) ((l >> 48) & 0xFF);
+        writeBuffer[7] = (byte) ((l >> 56) & 0xFF);
+        write(writeBuffer, 0, Long.BYTES);
     }
 
     public final void writeFloat(float f) throws IOException {
@@ -170,7 +165,7 @@ public class BinaryOutputStream extends FilterOutputStream {
         public void close() throws IOException {
             super.close();
             if (expectedSize != null && expectedSize != size()) {
-                throw new IOException(String.format("Bytes written count doesn't match with reserved bytes count. Expected:%d Actual:%s", expectedSize, size()));
+                throw new IOException("Bytes written count doesn't match with reserved bytes count. Expected:%d Actual:%s".formatted(expectedSize, size()));
             }
             closed = true;
             if (onClose != null) {
