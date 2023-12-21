@@ -5,21 +5,10 @@ import com.detornium.binss.io.BinaryOutputStream;
 
 import java.io.IOException;
 
-public abstract class Serializer<T> {
+public interface Serializer<T> {
+    T read(DeserializationContext context, BinaryInputStream is) throws IOException;
 
-    private final Class<T> objectClass;
+    void write(SerializationContext context, BinaryOutputStream os, T obj) throws IOException;
 
-    public Serializer(Class<T> objectClass) {
-        super();
-        this.objectClass = objectClass;
-    }
-
-    public abstract T read(DeserializationContext context, BinaryInputStream is) throws IOException;
-
-    public abstract void write(SerializationContext context, BinaryOutputStream os, T obj) throws IOException;
-
-    protected Class<T> getObjectClass() {
-        return objectClass;
-    }
-
+    Class<T> getObjectClass();
 }

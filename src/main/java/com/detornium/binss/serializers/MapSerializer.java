@@ -14,7 +14,7 @@ import java.util.function.Supplier;
 import static com.detornium.binss.annotations.SequenceLength.NO_REFERENCE;
 import static com.detornium.binss.annotations.SequenceLength.VALUE_NOT_SET;
 
-public class MapSerializer<K, V, T extends Map<K, V>> extends Serializer<T> {
+public class MapSerializer<K, V, T extends Map<K, V>> extends AbstractSerializer<T> {
     private final Supplier<T> mapSupplier;
 
     private final Serializer<K> keySerializer;

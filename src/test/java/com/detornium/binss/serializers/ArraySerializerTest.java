@@ -18,22 +18,22 @@ public class ArraySerializerTest extends AbstractTest {
     @Data
     public static class PrimitiveArrayTestData {
         @Order(0)
-        private @NumberType(Type.UNSIGNED_INT) long @SequenceLength(3)[] longArray;
+        private @NumberType(Type.UNSIGNED_INT) long @SequenceLength(3) [] longArray;
 
         @Order(1)
-        private @NumberType(Type.UNSIGNED_SHORT) int @SequenceLength(3)[] intArray;
+        private @NumberType(Type.UNSIGNED_SHORT) int @SequenceLength(3) [] intArray;
 
         @Order(2)
-        private @NumberType(Type.SIGNED_SHORT) short @SequenceLength(3)[] shortArray;
+        private @NumberType(Type.SIGNED_SHORT) short @SequenceLength(3) [] shortArray;
 
         @Order(3)
-        private @NumberType(Type.SIGNED_BYTE) byte @SequenceLength(3)[] byteArray;
+        private @NumberType(Type.SIGNED_BYTE) byte @SequenceLength(3) [] byteArray;
 
         @Order(4)
-        private @NumberType(Type.FLOAT) float @SequenceLength(3)[] floatArray;
+        private @NumberType(Type.FLOAT) float @SequenceLength(3) [] floatArray;
 
         @Order(5)
-        private @NumberType(Type.DOUBLE) double @SequenceLength(3)[] doubleArray;
+        private @NumberType(Type.DOUBLE) double @SequenceLength(3) [] doubleArray;
     }
 
     @Test
@@ -73,7 +73,7 @@ public class ArraySerializerTest extends AbstractTest {
     @Data
     public static class ObjectArrayTestData {
         @Order(0)
-        private @NullTerminatedStringType(5) String @SequenceLength(3)[] objectsArrayTestData;
+        private @NullTerminatedStringType(5) String @SequenceLength(3) [] objectsArrayTestData;
     }
 
     @Test
@@ -135,5 +135,46 @@ public class ArraySerializerTest extends AbstractTest {
         Binss<NoLengthSpecifiedPrimitiveLongData> binssRead = new Binss<>(NoLengthSpecifiedPrimitiveLongData.class);
 
         assertThrows(SerializationException.class, () -> writeRead(binssWrite, binssRead, input));
+    }
+
+    @Data
+    public static class ArrayConversionData {
+        @Order(0)
+        private @NumberType(Type.SIGNED_INT) long @SequenceLength(3) [] signedIntLongArray;
+
+        @Order(1)
+        private @NumberType(Type.SIGNED_INT) Long @SequenceLength(3) [] signedLongObjectArray;
+
+        @Order(2)
+        private @NumberType(value = Type.STRING, length = 5) byte @SequenceLength(3) [] byteToStringArray;
+
+        @Order(3)
+        private @NumberType(value = Type.STRING, length = 5) Byte @SequenceLength(3) [] byteObjectToStringArray;
+    }
+
+    @Test
+    public void testArrayConversion() throws IOException {
+        ArrayConversionData input = new ArrayConversionData();
+        input.setSignedIntLongArray(new long[]{1, 2, 3});
+        input.setSignedLongObjectArray(new Long[]{1L, 2L, 3L});
+        input.setByteToStringArray(new byte[]{'1', '2', '3'});
+        input.setByteObjectToStringArray(new Byte[]{'1', '2', '3'});
+
+        Binss<ArrayConversionData> binss = new Binss<>(ArrayConversionData.class);
+        ArrayConversionData actual = writeRead(binss, binss, input);
+
+        assertNotNull(actual);
+
+        assertEquals(input.getSignedIntLongArray().length, actual.getSignedIntLongArray().length);
+        assertArrayEquals(input.getSignedIntLongArray(), actual.getSignedIntLongArray());
+
+        assertEquals(input.getSignedLongObjectArray().length, actual.getSignedLongObjectArray().length);
+        assertArrayEquals(input.getSignedLongObjectArray(), actual.getSignedLongObjectArray());
+
+        assertEquals(input.getByteToStringArray().length, actual.getByteToStringArray().length);
+        assertArrayEquals(input.getByteToStringArray(), actual.getByteToStringArray());
+
+        assertEquals(input.getByteObjectToStringArray().length, actual.getByteObjectToStringArray().length);
+        assertArrayEquals(input.getByteObjectToStringArray(), actual.getByteObjectToStringArray());
     }
 }

@@ -12,7 +12,7 @@ import java.util.Optional;
 import static com.detornium.binss.annotations.RawData.NO_REFERENCE;
 import static com.detornium.binss.annotations.RawData.VALUE_NOT_SET;
 
-public class RawDataSerializer extends Serializer<byte[]> {
+public class RawDataSerializer extends AbstractSerializer<byte[]> {
     private static final int BUFFER_SIZE = 1024;
 
     private final RawData rawData;

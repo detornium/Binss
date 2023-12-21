@@ -47,8 +47,6 @@ public class EnumSerializerTest {
     @BeforeAll
     public static void setUp() {
         valueConverterProvider = new ValueConverterProvider();
-        valueConverterProvider.registerConverter(Integer.class, int.class, Integer::intValue);
-        valueConverterProvider.registerConverter(int.class, Integer.class, Integer::valueOf);
     }
 
     @BeforeEach
@@ -88,7 +86,7 @@ public class EnumSerializerTest {
     public static Stream<Arguments> invalidInputs() {
         return Stream.of(
                 arguments(
-                        named("No value converter available", mockEnumType(Type.STRING, 0, EnumType.ValueRetrieval.ORDINAL, "", "")),
+                        named("No value converter available", mockEnumType(Type.STRING, 0, EnumType.ValueRetrieval.LOOKUP, "getCharValue", "")),
                         TestAnimalSpecies.class, TestAnimalSpecies.CAT),
 
                 arguments(
@@ -134,9 +132,10 @@ public class EnumSerializerTest {
     @RequiredArgsConstructor
     @Getter
     public enum TestAnimalSpecies {
-        DOG(0, "Dog"), CAT(2, "Cat"), FISH(5, "Fish");
+        DOG(0, 'd', "Dog"), CAT(2, 'c', "Cat"), FISH(5, 'f', "Fish");
 
         private final int value;
+        private final char charValue;
         private final String stringValue;
 
         private static final java.util.Map<Integer, TestAnimalSpecies> lookupMap =

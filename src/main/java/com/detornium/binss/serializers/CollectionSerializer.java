@@ -14,7 +14,7 @@ import java.util.function.Supplier;
 import static com.detornium.binss.annotations.SequenceLength.NO_REFERENCE;
 import static com.detornium.binss.annotations.SequenceLength.VALUE_NOT_SET;
 
-public class CollectionSerializer<E, T extends Collection<E>> extends Serializer<T> {
+public class CollectionSerializer<E, T extends Collection<E>> extends AbstractSerializer<T> {
     private final Supplier<T> collectionSupplier;
 
     private final Serializer<E> elementSerializer;

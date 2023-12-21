@@ -197,7 +197,7 @@ public class BinssTest extends AbstractTest {
         private final int value;
     }
 
-    public static class CustomEnumSerializer<T extends Enum<T>> extends Serializer<T> {
+    public static class CustomEnumSerializer<T extends Enum<T>> extends AbstractSerializer<T> {
         public CustomEnumSerializer(BinssContext context, AnnotatedClass<T> annotatedClass) {
             super(annotatedClass.getType());
         }
@@ -384,7 +384,7 @@ public class BinssTest extends AbstractTest {
     @Test
     public void testLoadSimpleData() throws IOException {
         Binss<InSimpleData> binss = new Binss<>(InSimpleData.class);
-        try (InputStream is = getClass().getResourceAsStream("/simple_data.bin")){
+        try (InputStream is = getClass().getResourceAsStream("/simple_data.bin")) {
 
             InSimpleData data = binss.deserialize(is);
 

@@ -6,6 +6,8 @@ import com.detornium.binss.io.BinaryInputStream;
 import com.detornium.binss.io.BinaryOutputStream;
 import com.detornium.binss.providers.ValueConverter;
 import com.detornium.binss.providers.ValueConverterProvider;
+import com.detornium.binss.serializers.functions.ReadFunction;
+import com.detornium.binss.serializers.functions.WriteFunction;
 import com.detornium.binss.util.Ref;
 
 import java.io.IOException;
@@ -15,7 +17,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-public class EnumSerializer<T extends Enum<T>> extends Serializer<T> {
+public class EnumSerializer<T extends Enum<T>> extends AbstractSerializer<T> {
     private ReadFunction<T> readFunction;
     private WriteFunction<T> writeFunction;
 

@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
-public class DynamicTypeSerializer<T> extends Serializer<T> {
+public class DynamicTypeSerializer<T> extends AbstractSerializer<T> {
 
     private final List<ConditionSerializer<T>> conditionalSerializers;
 

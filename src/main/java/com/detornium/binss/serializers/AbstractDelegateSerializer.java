@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-public abstract class AbstractDelegateSerializer<T> extends Serializer<T> {
+public abstract class AbstractDelegateSerializer<T> extends AbstractSerializer<T> {
     private final Serializer<T> delegate;
 
     protected AbstractDelegateSerializer(BinssContext context, AnnotatedClass<T> annotatedClass, Class<? extends Annotation> handledAnnotationClass) {

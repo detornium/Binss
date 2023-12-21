@@ -11,7 +11,7 @@ import java.lang.reflect.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
-public class BeanSerializer<T> extends Serializer<T> {
+public class BeanSerializer<T> extends AbstractSerializer<T> {
     private final List<FieldSpec> fieldsSpecs;
 
     public BeanSerializer(BinssContext context, AnnotatedClass<T> annotatedClass) {

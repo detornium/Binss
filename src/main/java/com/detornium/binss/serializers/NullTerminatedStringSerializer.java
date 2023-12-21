@@ -7,7 +7,7 @@ import com.detornium.binss.io.BinaryOutputStream;
 
 import java.io.IOException;
 
-public class NullTerminatedStringSerializer extends Serializer<String> {
+public class NullTerminatedStringSerializer extends AbstractSerializer<String> {
     private final int length;
 
     public NullTerminatedStringSerializer(BinssContext context, AnnotatedClass<String> annotatedClass) {

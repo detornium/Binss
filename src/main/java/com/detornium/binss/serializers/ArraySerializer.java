@@ -15,7 +15,7 @@ import java.util.function.Function;
 import static com.detornium.binss.annotations.SequenceLength.NO_REFERENCE;
 import static com.detornium.binss.annotations.SequenceLength.VALUE_NOT_SET;
 
-public class ArraySerializer extends Serializer<Object> {
+public class ArraySerializer extends AbstractSerializer<Object> {
     private static final int UNKNOWN_READ_INC_SIZE = 1024;
 
     private final SequenceLength sequenceLength;
@@ -36,33 +36,45 @@ public class ArraySerializer extends Serializer<Object> {
         componentClass = componentAnnotatedClass.getType();
         componentSerializer = context.getSerializerProvider().provide(componentAnnotatedClass);
 
-        if (componentClass.equals(byte.class)) {
+        if (sequenceLength != null && componentSerializer instanceof BatchSerializer batchSerializer) {
+            readFunction = batchSerializer::batchRead;
+            writeFunction = batchSerializer::batchWrite;
+        } else if (componentClass.equals(byte.class)) {
             readFunction = this::readBytes;
             writeFunction = this::writeBytes;
-            arrayLengthFunction = obj -> ((byte[]) obj).length;
         } else if (componentClass.equals(short.class)) {
             readFunction = this::readShorts;
             writeFunction = this::writeShorts;
-            arrayLengthFunction = obj -> ((short[]) obj).length;
         } else if (componentClass.equals(int.class)) {
             readFunction = this::readInts;
             writeFunction = this::writeInts;
-            arrayLengthFunction = obj -> ((int[]) obj).length;
         } else if (componentClass.equals(long.class)) {
             readFunction = this::readLongs;
             writeFunction = this::writeLongs;
-            arrayLengthFunction = obj -> ((long[]) obj).length;
         } else if (componentClass.equals(float.class)) {
             readFunction = this::readFloats;
             writeFunction = this::writeFloats;
-            arrayLengthFunction = obj -> ((float[]) obj).length;
         } else if (componentClass.equals(double.class)) {
             readFunction = this::readDoubles;
             writeFunction = this::writeDoubles;
-            arrayLengthFunction = obj -> ((double[]) obj).length;
         } else {
             readFunction = this::readObjects;
             writeFunction = this::writeObjects;
+        }
+
+        if (componentClass.equals(byte.class)) {
+            arrayLengthFunction = obj -> ((byte[]) obj).length;
+        } else if (componentClass.equals(short.class)) {
+            arrayLengthFunction = obj -> ((short[]) obj).length;
+        } else if (componentClass.equals(int.class)) {
+            arrayLengthFunction = obj -> ((int[]) obj).length;
+        } else if (componentClass.equals(long.class)) {
+            arrayLengthFunction = obj -> ((long[]) obj).length;
+        } else if (componentClass.equals(float.class)) {
+            arrayLengthFunction = obj -> ((float[]) obj).length;
+        } else if (componentClass.equals(double.class)) {
+            arrayLengthFunction = obj -> ((double[]) obj).length;
+        } else {
             arrayLengthFunction = obj -> ((Object[]) obj).length;
         }
     }
