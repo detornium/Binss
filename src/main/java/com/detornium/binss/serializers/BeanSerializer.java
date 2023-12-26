@@ -1,6 +1,8 @@
 package com.detornium.binss.serializers;
 
 import com.detornium.binss.*;
+import com.detornium.binss.annotations.Inheritance;
+import com.detornium.binss.annotations.InheritanceType;
 import com.detornium.binss.annotations.Order;
 import com.detornium.binss.io.BinaryInputStream;
 import com.detornium.binss.io.BinaryOutputStream;
@@ -9,7 +11,6 @@ import com.detornium.binss.providers.SerializerProvider;
 import java.io.IOException;
 import java.lang.reflect.*;
 import java.util.*;
-import java.util.stream.Collectors;
 
 public class BeanSerializer<T> extends AbstractSerializer<T> {
     private final List<FieldSpec> fieldsSpecs;
@@ -21,11 +22,51 @@ public class BeanSerializer<T> extends AbstractSerializer<T> {
     }
 
     private List<FieldSpec> getFieldsSpecs(SerializerProvider serializerProvider, Class<?> clazz) {
-        return Arrays.stream(clazz.getDeclaredFields())
-                .map((field) -> toFieldSpec(serializerProvider, field))
-                .filter(Objects::nonNull)
-                .sorted(Comparator.comparing(FieldSpec::order))
-                .collect(Collectors.toList());
+        Deque<Class<?>> classList = new LinkedList<>();
+        for (Class<?> c = clazz; c != null; c = c.getSuperclass()) {
+            classList.addFirst(c);
+            Inheritance inheritance = c.getAnnotation(Inheritance.class);
+            InheritanceType type = inheritance == null ? InheritanceType.NONE : inheritance.value();
+
+            if (type == InheritanceType.NONE) {
+                break;
+            }
+        }
+
+        List<FieldSpec> fieldSpecs = new ArrayList<>();
+        boolean mergeAllowed = true;
+        for (Class<?> c : classList) {
+            Field[] fields = c.getDeclaredFields();
+
+            Inheritance inheritance = c.getAnnotation(Inheritance.class);
+            InheritanceType type = inheritance == null ? InheritanceType.MERGE : inheritance.value();
+
+            List<FieldSpec> fieldFieldSpecs = Arrays.stream(fields)
+                    .map((field) -> toFieldSpec(serializerProvider, field))
+                    .filter(Objects::nonNull)
+                    .toList();
+
+            switch (type) {
+                case BEFORE -> {
+                    fieldSpecs.addAll(0, fieldFieldSpecs);
+                    mergeAllowed = false;
+                }
+                case AFTER -> {
+                    fieldSpecs.addAll(fieldFieldSpecs);
+                    mergeAllowed = false;
+                }
+                case MERGE -> {
+                    if (!mergeAllowed) {
+                        throw new SerializationException("Merge inheritance is not allowed in case if one of the parent classes has BEFORE or AFTER inheritance type");
+                    }
+
+                    fieldSpecs.addAll(fieldFieldSpecs);
+                    fieldSpecs.sort(Comparator.comparing(FieldSpec::order));
+                }
+            }
+        }
+
+        return fieldSpecs;
     }
 
     private FieldSpec toFieldSpec(SerializerProvider serializerProvider, Field field) {
