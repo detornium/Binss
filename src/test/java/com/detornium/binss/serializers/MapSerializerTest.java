@@ -176,4 +176,58 @@ public class MapSerializerTest extends AbstractTest {
         assertEquals(789, actual.getMap().get(TestEnum.C));
     }
 
+    @Data
+    public static class ComputedLengthMapData {
+        @Order(0)
+        @RefPlaceholder(value = "n", type = RefPlaceholder.Type.VALUE)
+        private @NumberType(Type.UNSIGNED_SHORT) int n;
+
+        @Order(1)
+        @RefPlaceholder(value = "j", type = RefPlaceholder.Type.VALUE)
+        private @NumberType(Type.UNSIGNED_SHORT) int j;
+
+        @Order(2)
+        @SequenceLength(expression = "n * j")
+        private Map<@NumberType(Type.UNSIGNED_BYTE) Integer, @NumberType(Type.UNSIGNED_BYTE) Integer> testMap;
+    }
+
+    @Test
+    public void testComputedLengthMap() throws IOException {
+        ComputedLengthMapData in = new ComputedLengthMapData();
+        in.setN(3);
+        in.setJ(2);
+        in.setTestMap(Map.of(
+                1, 2,
+                2, 3,
+                3, 4,
+                4, 5,
+                5, 6,
+                6, 7));
+
+        Binss<ComputedLengthMapData> binss = new Binss<>(ComputedLengthMapData.class);
+        ComputedLengthMapData out = writeRead(binss, binss, in);
+
+        assertEquals(in.getTestMap().size(), out.getTestMap().size());
+        assertEquals(in.getTestMap(), out.getTestMap());
+    }
+
+    @Test
+    public void testWriteComputedLengthDiffersFromActual() {
+        ComputedLengthMapData in = new ComputedLengthMapData();
+        in.setN(2);
+        in.setJ(2);
+        in.setTestMap(Map.of(
+                1, 2,
+                2, 3,
+                3, 4,
+                4, 5,
+                5, 6,
+                6, 7));
+
+        assertThrows(SerializationException.class, () -> {
+            Binss<ComputedLengthMapData> binssWrite = new Binss<>(ComputedLengthMapData.class);
+            writeRead(binssWrite, null, in);
+        });
+    }
+
 }

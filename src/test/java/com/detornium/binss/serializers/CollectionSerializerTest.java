@@ -129,4 +129,46 @@ public class CollectionSerializerTest extends AbstractTest {
         assertThat(out.getTestEnumSet(), instanceOf(EnumSet.class));
         assertEquals(in.getTestEnumSet(), out.getTestEnumSet());
     }
+
+    @Data
+    public static class ComputedLengthCollectionData {
+        @Order(0)
+        @RefPlaceholder(value = "n", type = RefPlaceholder.Type.VALUE)
+        private @NumberType(Type.UNSIGNED_SHORT) int n;
+
+        @Order(1)
+        @RefPlaceholder(value = "j", type = RefPlaceholder.Type.VALUE)
+        private @NumberType(Type.UNSIGNED_SHORT) int j;
+
+        @Order(2)
+        @SequenceLength(expression = "n * j")
+        private List<@NumberType(Type.UNSIGNED_BYTE) Integer> testList;
+    }
+
+    @Test
+    public void testComputedLengthCollection() throws IOException {
+        ComputedLengthCollectionData in = new ComputedLengthCollectionData();
+        in.setN(3);
+        in.setJ(2);
+        in.setTestList(Arrays.asList(1, 2, 3, 4, 5, 6));
+
+        Binss<ComputedLengthCollectionData> binss = new Binss<>(ComputedLengthCollectionData.class);
+        ComputedLengthCollectionData out = writeRead(binss, binss, in);
+
+        assertEquals(in.getTestList().size(), out.getTestList().size());
+        assertEquals(in.getTestList(), out.getTestList());
+    }
+
+    @Test
+    public void testWriteComputedLengthDiffersFromActual() {
+        ComputedLengthCollectionData in = new ComputedLengthCollectionData();
+        in.setN(2);
+        in.setJ(2);
+        in.setTestList(Arrays.asList(1, 2, 3, 4, 5, 6));
+
+        assertThrows(SerializationException.class, () -> {
+            Binss<ComputedLengthCollectionData> binssWrite = new Binss<>(ComputedLengthCollectionData.class);
+            writeRead(binssWrite, null, in);
+        });
+    }
 }

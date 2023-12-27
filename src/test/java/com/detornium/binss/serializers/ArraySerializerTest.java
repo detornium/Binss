@@ -177,4 +177,45 @@ public class ArraySerializerTest extends AbstractTest {
         assertEquals(input.getByteObjectToStringArray().length, actual.getByteObjectToStringArray().length);
         assertArrayEquals(input.getByteObjectToStringArray(), actual.getByteObjectToStringArray());
     }
+
+    @Data
+    public static class ComputedLengthArrayData {
+        @Order(0)
+        @RefPlaceholder(value = "n", type = RefPlaceholder.Type.VALUE)
+        private @NumberType(Type.UNSIGNED_SHORT) int n;
+
+        @Order(1)
+        @RefPlaceholder(value = "j", type = RefPlaceholder.Type.VALUE)
+        private @NumberType(Type.UNSIGNED_SHORT) int j;
+
+        @Order(2)
+        private @NumberType(Type.UNSIGNED_BYTE) Integer @SequenceLength(expression = "n * j") [] testArray;
+    }
+
+    @Test
+    public void testComputedLengthArray() throws IOException {
+        ComputedLengthArrayData in = new ComputedLengthArrayData();
+        in.setN(3);
+        in.setJ(2);
+        in.setTestArray(new Integer[]{1, 2, 3, 4, 5, 6});
+
+        Binss<ComputedLengthArrayData> binss = new Binss<>(ComputedLengthArrayData.class);
+        ComputedLengthArrayData out = writeRead(binss, binss, in);
+
+        assertEquals(in.getTestArray().length, out.getTestArray().length);
+        assertArrayEquals(in.getTestArray(), out.getTestArray());
+    }
+
+    @Test
+    public void testWriteComputedLengthDiffersFromActual() {
+        ComputedLengthArrayData in = new ComputedLengthArrayData();
+        in.setN(2);
+        in.setJ(2);
+        in.setTestArray(new Integer[]{1, 2, 3, 4, 5, 6});
+
+        assertThrows(SerializationException.class, () -> {
+            Binss<ComputedLengthArrayData> binssWrite = new Binss<>(ComputedLengthArrayData.class);
+            writeRead(binssWrite, null, in);
+        });
+    }
 }

@@ -14,4 +14,6 @@ public @interface SequenceLength {
     int value() default VALUE_NOT_SET;
 
     String ref() default NO_REFERENCE;
+
+    String expression() default "";
 }
