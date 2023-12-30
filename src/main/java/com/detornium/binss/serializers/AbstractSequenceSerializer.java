@@ -53,7 +53,7 @@ public abstract class AbstractSequenceSerializer<T> extends AbstractSerializer<T
 
     @Override
     public final void write(SerializationContext context, BinaryOutputStream os, T obj) throws IOException {
-        int actualLength = writeSequence(context, os, obj);
+        int actualLength = obj == null ? 0 : writeSequence(context, os, obj);
 
         int givenLength = sequenceLength == null ? VALUE_NOT_SET : sequenceLength.value();
         if (givenLength != VALUE_NOT_SET && actualLength != givenLength) {
