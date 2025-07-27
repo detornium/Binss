@@ -27,5 +27,5 @@ import java.lang.annotation.Target;
 @Target(ElementType.TYPE_USE)
 @SerializedBy(NullTerminatedStringSerializer.class)
 public @interface NullTerminatedStringType {
-    int value() default -1;
+    int value();
 }
