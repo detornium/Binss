@@ -23,9 +23,31 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
+/**
+ * Specifies that a string field should be serialized and deserialized as a null-terminated string.
+ * <p>
+ * The {@code value} parameter defines the maximum length of the string in bytes (including the null terminator).
+ * If the string is shorter than the specified length, the remaining bytes are padded as needed.
+ * </p>
+ *
+ * <pre>
+ * Example usage:
+ * &#64;NullTerminatedStringType(32)
+ * private String name;
+ * </pre>
+ *
+ * The annotation delegates serialization logic to {@link com.detornium.binss.serializers.NullTerminatedStringSerializer}.
+ *
+ * @see com.detornium.binss.serializers.NullTerminatedStringSerializer
+ */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE_USE)
 @SerializedBy(NullTerminatedStringSerializer.class)
 public @interface NullTerminatedStringType {
+
+    /**
+     * The maximum length of the string in bytes, including the null terminator.
+     * Must be greater than 0.
+     */
     int value();
 }

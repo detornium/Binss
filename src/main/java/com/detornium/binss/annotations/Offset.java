@@ -21,15 +21,50 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
+/**
+ * Specifies a field or element offset for binary serialization and deserialization,
+ * relative to the start of the stream.
+ * <p>
+ * The {@code Offset} annotation indicates that the annotated field's value
+ * should be read from or written to a specific offset in the binary stream,
+ * measured from the beginning of the stream. The offset can be specified as a constant
+ * value using {@code value}, or as a reference to placeholder using {@code ref}.
+ * </p>
+ *
+ * <pre>
+ * Example usage:
+ * {@code
+ * // Reads or writes 'text' at offset 128 from the start of the stream
+ * @Offset(value = 128)
+ * private String text;
+ *
+ * // Uses the value of 'textOffset' as the absolute offset from the stream start
+ * @Offset(ref = "textOffset")
+ * private String text;
+ * }
+ * </pre>
+ *
+ * <ul>
+ *   <li>{@code value} &mdash; Absolute offset from the start of the stream (default is 0).</li>
+ *   <li>{@code ref} &mdash; Name of the reference placeholder that provides the absolute offset value.</li>
+ * </ul>
+ *
+ * @see com.detornium.binss.annotations.RefPlaceholder
+ */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE_USE)
 public @interface Offset {
+
+    /**
+     * Absolute offset value from the start of the stream.
+     * If not specified, the default value is 0.
+     * This value is used when the {@code ref} is not provided.
+     */
     int value() default 0;
 
     /**
-     * Name of the reference to use as offset during reading or to store field offset during writing
-     *
-     * @return
+     * Reference to placeholder that contains the offset value.
+     * If not specified, the offset will be treated as a constant value.
      */
     String ref();
 }

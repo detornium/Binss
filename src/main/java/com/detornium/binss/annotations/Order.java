@@ -27,5 +27,11 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.FIELD)
 public @interface Order {
+    /**
+     * The order value for the annotated field.
+     * <p>
+     * Fields with lower order values are serialized/deserialized first.
+     * </p>
+     */
     int value();
 }
