@@ -1,3 +1,19 @@
+/*
+ * Copyright 2025 Taras Semaniv
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package com.detornium.binss.util;
 
 import com.detornium.binss.providers.ValueConverter;
@@ -457,7 +473,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static long [] convertIntToLongArray(int [] input) {
+    public static long[] convertIntToLongArray(int[] input) {
         if (input == null) {
             return null;
         }
@@ -470,7 +486,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static int [] convertLongToIntArray(long [] input) {
+    public static int[] convertLongToIntArray(long[] input) {
         if (input == null) {
             return null;
         }
@@ -483,7 +499,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static long [] convertShortToLongArray(short [] input) {
+    public static long[] convertShortToLongArray(short[] input) {
         if (input == null) {
             return null;
         }
@@ -496,7 +512,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static short [] convertLongToShortArray(long [] input) {
+    public static short[] convertLongToShortArray(long[] input) {
         if (input == null) {
             return null;
         }
@@ -509,7 +525,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static long [] convertByteToLongArray(byte [] input) {
+    public static long[] convertByteToLongArray(byte[] input) {
         if (input == null) {
             return null;
         }
@@ -522,7 +538,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static byte [] convertLongToByteArray(long [] input) {
+    public static byte[] convertLongToByteArray(long[] input) {
         if (input == null) {
             return null;
         }
@@ -535,7 +551,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static long [] convertFloatToLongArray(float [] input) {
+    public static long[] convertFloatToLongArray(float[] input) {
         if (input == null) {
             return null;
         }
@@ -548,7 +564,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static float [] convertLongToFloatArray(long [] input) {
+    public static float[] convertLongToFloatArray(long[] input) {
         if (input == null) {
             return null;
         }
@@ -561,7 +577,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static long [] convertDoubleToLongArray(double [] input) {
+    public static long[] convertDoubleToLongArray(double[] input) {
         if (input == null) {
             return null;
         }
@@ -574,7 +590,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static double [] convertLongToDoubleArray(long [] input) {
+    public static double[] convertLongToDoubleArray(long[] input) {
         if (input == null) {
             return null;
         }
@@ -587,7 +603,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static long [] convertBooleanToLongArray(boolean [] input) {
+    public static long[] convertBooleanToLongArray(boolean[] input) {
         if (input == null) {
             return null;
         }
@@ -600,7 +616,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static boolean [] convertLongToBooleanArray(long [] input) {
+    public static boolean[] convertLongToBooleanArray(long[] input) {
         if (input == null) {
             return null;
         }
@@ -613,7 +629,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static int [] convertShortToIntArray(short [] input) {
+    public static int[] convertShortToIntArray(short[] input) {
         if (input == null) {
             return null;
         }
@@ -626,7 +642,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static short [] convertIntToShortArray(int [] input) {
+    public static short[] convertIntToShortArray(int[] input) {
         if (input == null) {
             return null;
         }
@@ -639,7 +655,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static int [] convertByteToIntArray(byte [] input) {
+    public static int[] convertByteToIntArray(byte[] input) {
         if (input == null) {
             return null;
         }
@@ -652,7 +668,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static byte [] convertIntToByteArray(int [] input) {
+    public static byte[] convertIntToByteArray(int[] input) {
         if (input == null) {
             return null;
         }
@@ -665,7 +681,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static int [] convertFloatToIntArray(float [] input) {
+    public static int[] convertFloatToIntArray(float[] input) {
         if (input == null) {
             return null;
         }
@@ -678,7 +694,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static float [] convertIntToFloatArray(int [] input) {
+    public static float[] convertIntToFloatArray(int[] input) {
         if (input == null) {
             return null;
         }
@@ -691,7 +707,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static int [] convertDoubleToIntArray(double [] input) {
+    public static int[] convertDoubleToIntArray(double[] input) {
         if (input == null) {
             return null;
         }
@@ -704,7 +720,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static double [] convertIntToDoubleArray(int [] input) {
+    public static double[] convertIntToDoubleArray(int[] input) {
         if (input == null) {
             return null;
         }
@@ -717,7 +733,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static int [] convertBooleanToIntArray(boolean [] input) {
+    public static int[] convertBooleanToIntArray(boolean[] input) {
         if (input == null) {
             return null;
         }
@@ -730,7 +746,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static boolean [] convertIntToBooleanArray(int [] input) {
+    public static boolean[] convertIntToBooleanArray(int[] input) {
         if (input == null) {
             return null;
         }
@@ -743,7 +759,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static short [] convertByteToShortArray(byte [] input) {
+    public static short[] convertByteToShortArray(byte[] input) {
         if (input == null) {
             return null;
         }
@@ -756,7 +772,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static byte [] convertShortToByteArray(short [] input) {
+    public static byte[] convertShortToByteArray(short[] input) {
         if (input == null) {
             return null;
         }
@@ -769,7 +785,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static short [] convertFloatToShortArray(float [] input) {
+    public static short[] convertFloatToShortArray(float[] input) {
         if (input == null) {
             return null;
         }
@@ -782,7 +798,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static float [] convertShortToFloatArray(short [] input) {
+    public static float[] convertShortToFloatArray(short[] input) {
         if (input == null) {
             return null;
         }
@@ -795,7 +811,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static short [] convertDoubleToShortArray(double [] input) {
+    public static short[] convertDoubleToShortArray(double[] input) {
         if (input == null) {
             return null;
         }
@@ -808,7 +824,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static double [] convertShortToDoubleArray(short [] input) {
+    public static double[] convertShortToDoubleArray(short[] input) {
         if (input == null) {
             return null;
         }
@@ -821,7 +837,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static short [] convertBooleanToShortArray(boolean [] input) {
+    public static short[] convertBooleanToShortArray(boolean[] input) {
         if (input == null) {
             return null;
         }
@@ -834,7 +850,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static boolean [] convertShortToBooleanArray(short [] input) {
+    public static boolean[] convertShortToBooleanArray(short[] input) {
         if (input == null) {
             return null;
         }
@@ -847,7 +863,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static byte [] convertFloatToByteArray(float [] input) {
+    public static byte[] convertFloatToByteArray(float[] input) {
         if (input == null) {
             return null;
         }
@@ -860,7 +876,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static float [] convertByteToFloatArray(byte [] input) {
+    public static float[] convertByteToFloatArray(byte[] input) {
         if (input == null) {
             return null;
         }
@@ -873,7 +889,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static byte [] convertDoubleToByteArray(double [] input) {
+    public static byte[] convertDoubleToByteArray(double[] input) {
         if (input == null) {
             return null;
         }
@@ -886,7 +902,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static double [] convertByteToDoubleArray(byte [] input) {
+    public static double[] convertByteToDoubleArray(byte[] input) {
         if (input == null) {
             return null;
         }
@@ -899,7 +915,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static byte [] convertBooleanToByteArray(boolean [] input) {
+    public static byte[] convertBooleanToByteArray(boolean[] input) {
         if (input == null) {
             return null;
         }
@@ -912,7 +928,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static boolean [] convertByteToBooleanArray(byte [] input) {
+    public static boolean[] convertByteToBooleanArray(byte[] input) {
         if (input == null) {
             return null;
         }
@@ -925,7 +941,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static float [] convertDoubleToFloatArray(double [] input) {
+    public static float[] convertDoubleToFloatArray(double[] input) {
         if (input == null) {
             return null;
         }
@@ -938,7 +954,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static double [] convertFloatToDoubleArray(float [] input) {
+    public static double[] convertFloatToDoubleArray(float[] input) {
         if (input == null) {
             return null;
         }
@@ -951,7 +967,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static float [] convertBooleanToFloatArray(boolean [] input) {
+    public static float[] convertBooleanToFloatArray(boolean[] input) {
         if (input == null) {
             return null;
         }
@@ -964,7 +980,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static boolean [] convertFloatToBooleanArray(float [] input) {
+    public static boolean[] convertFloatToBooleanArray(float[] input) {
         if (input == null) {
             return null;
         }
@@ -977,7 +993,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static double [] convertBooleanToDoubleArray(boolean [] input) {
+    public static double[] convertBooleanToDoubleArray(boolean[] input) {
         if (input == null) {
             return null;
         }
@@ -990,7 +1006,7 @@ public final class ArrayUtils {
         return output;
     }
 
-    public static boolean [] convertDoubleToBooleanArray(double [] input) {
+    public static boolean[] convertDoubleToBooleanArray(double[] input) {
         if (input == null) {
             return null;
         }
