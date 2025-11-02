@@ -1,23 +1,40 @@
+/*
+ * Copyright 2025 Taras Semaniv
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package com.detornium.binss;
 
 import com.detornium.binss.io.BinaryInputStream;
 import com.detornium.binss.io.BinaryOutputStream;
+import com.detornium.binss.providers.SerializerProvider;
+import com.detornium.binss.providers.ValueConverter;
+import com.detornium.binss.providers.ValueConverterProvider;
+import com.detornium.binss.providers.ValuesProvider;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 
 public class Binss<T> {
+    private final Serializer<T> rootSerializer;
 
-    private Class<T> clazz;
-    private Serializer<T> rootSerializer;
-
-    private BinssContext context;
-    private SerializerProvider serializerProvider;
-    private ValueConverterProvider valueConverterProvider;
+    private final BinssContext context;
+    private final SerializerProvider serializerProvider;
+    private final ValueConverterProvider valueConverterProvider;
 
     public Binss(Class<T> clazz) {
-        this.clazz = clazz;
 
         this.context = new BinssContext() {
             @Override
@@ -33,51 +50,21 @@ public class Binss<T> {
 
         this.serializerProvider = new SerializerProvider(context);
         this.valueConverterProvider = new ValueConverterProvider();
-
-        /* String */
-        registerConterter(String.class, Long.class, Long::parseLong);
-        registerConterter(String.class, Integer.class, Integer::parseInt);
-        registerConterter(String.class, Short.class, Short::parseShort);
-        registerConterter(String.class, Byte.class, Byte::parseByte);
-
-        /* Long */
-        registerConterter(Long.class, String.class, String::valueOf);
-        registerConterter(Long.class, Integer.class, Long::intValue);
-        registerConterter(Long.class, Short.class, Long::shortValue);
-        registerConterter(Long.class, Byte.class, Long::byteValue);
-
-        /* Integer */
-        registerConterter(Integer.class, String.class, String::valueOf);
-        registerConterter(Integer.class, Long.class, Integer::longValue);
-        registerConterter(Integer.class, Short.class, Integer::shortValue);
-        registerConterter(Integer.class, Byte.class, Integer::byteValue);
-
-        /* Short */
-        registerConterter(Short.class, String.class, String::valueOf);
-        registerConterter(Short.class, Long.class, Short::longValue);
-        registerConterter(Short.class, Integer.class, Short::intValue);
-        registerConterter(Short.class, Byte.class, Short::byteValue);
-
-        /* Byte */
-        registerConterter(Byte.class, String.class, String::valueOf);
-        registerConterter(Byte.class, Long.class, Byte::longValue);
-        registerConterter(Byte.class, Integer.class, Byte::intValue);
-        registerConterter(Byte.class, Short.class, Byte::shortValue);
-
-        this.rootSerializer = serializerProvider.provide(clazz);
+        this.rootSerializer = serializerProvider.provide(new AnnotatedClass<>(clazz));
     }
 
-    public <CT, CR> void registerConterter(Class<CT> from, Class<CR> to, ValueConverter<CT, CR> converter) {
-        valueConverterProvider.registerConterter(from, to, converter);
+    public <CT, CR> void registerConverter(Class<CT> from, Class<CR> to, ValueConverter<CT, CR> converter) {
+        valueConverterProvider.registerConverter(from, to, converter);
     }
+
 
     public void serialize(OutputStream os, T obj) throws IOException {
-        SerializationContext context = new SerializationContext(this.context);
+        SerializationContext context = new SerializationContext(new ValuesProvider(valueConverterProvider));
         rootSerializer.write(context, new BinaryOutputStream(os), obj);
     }
 
     public T deserialize(InputStream is) throws IOException {
-        DeserializationContext context = new DeserializationContext(this.context);
+        DeserializationContext context = new DeserializationContext(new ValuesProvider(valueConverterProvider));
         return rootSerializer.read(context, new BinaryInputStream(is));
     }
 }

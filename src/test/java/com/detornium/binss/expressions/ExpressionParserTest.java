@@ -1,3 +1,19 @@
+/*
+ * Copyright 2025 Taras Semaniv
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package com.detornium.binss.expressions;
 
 import org.junit.jupiter.api.Test;
@@ -25,6 +41,24 @@ public class ExpressionParserTest {
         Boolean expected = true;
         Expression result = ExpressionParser.parse(expression);
         assertEquals(expected, result.evaluate(mapContext(Collections.singletonMap("a", 1))));
+    }
+
+    @Test
+    public void testVariableWithNestedProperty() throws ParseException {
+        String expression = "a.b == 1";
+        Boolean expected = true;
+        Expression result = ExpressionParser.parse(expression);
+        Map<String, Object> variables = new HashMap<>();
+        variables.put("a.b", 1);
+        assertEquals(expected, result.evaluate(mapContext(variables)));
+    }
+
+    @Test
+    public void testIncorrectNestedProperties() {
+        assertThrows(ParseException.class, () -> ExpressionParser.parse("a..b == 1"));
+        assertThrows(ParseException.class, () -> ExpressionParser.parse("a.b. == 1"));
+        assertThrows(ParseException.class, () -> ExpressionParser.parse("a. == 1"));
+        assertThrows(ParseException.class, () -> ExpressionParser.parse("a.1 == 1"));
     }
 
     @Test

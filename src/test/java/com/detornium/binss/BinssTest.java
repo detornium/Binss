@@ -1,176 +1,40 @@
+/*
+ * Copyright 2025 Taras Semaniv
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package com.detornium.binss;
 
 import com.detornium.binss.annotations.*;
 import com.detornium.binss.io.BinaryInputStream;
 import com.detornium.binss.io.BinaryOutputStream;
 import lombok.Data;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
-import java.util.Arrays;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
 
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.greaterThan;
 import static org.junit.jupiter.api.Assertions.*;
 
-public class BinssTest {
-
-    @Data
-    public static class TestBean {
-        @Order(0)
-        @NullTerminatedStringType(20)
-        private String testString;
-
-        @Order(1)
-        @NumberType(NumberType.Type.UNSIGNED_BYTE)
-        private Integer testUByte;
-
-        @Order(2)
-        @NumberType(NumberType.Type.UNSIGNED_SHORT)
-        private Integer testUShort;
-
-        @Order(3)
-        @NumberType(NumberType.Type.UNSIGNED_INT)
-        private Long testUInt;
-
-        @Order(4)
-        @NumberType(NumberType.Type.SIGNED_BYTE)
-        private Byte testByte;
-
-        @Order(5)
-        @NumberType(NumberType.Type.SIGNED_SHORT)
-        private Short testShort;
-
-        @Order(6)
-        @NumberType(NumberType.Type.SIGNED_INT)
-        private Integer testInt;
-
-        @Order(7)
-        @NumberType(NumberType.Type.SIGNED_LONG)
-        private Long testLong;
-
-        @Order(8)
-        @NumberType(NumberType.Type.FLOAT)
-        private Float testFloat;
-
-        @Order(9)
-        @NumberType(NumberType.Type.DOUBLE)
-        private Double testDouble;
-
-        @Order(10)
-        @NumberType(NumberType.Type.UNSIGNED_SHORT)
-        private Long testToBiggerConversion;
-
-        @Order(11)
-        @NumberType(NumberType.Type.UNSIGNED_INT)
-        private Integer testToSmallerConversion;
-    }
-
-    @Test
-    public void testBean() throws IOException {
-        TestBean in = new TestBean();
-        in.setTestString("Hello World");
-        in.setTestUByte(240);
-        in.setTestUShort(40000);
-        in.setTestUInt(2147483648L);
-        in.setTestByte((byte) -128);
-        in.setTestShort((short) -32768);
-        in.setTestInt(-2147483648);
-        in.setTestLong(-9223372036854775808L);
-        in.setTestFloat(1.23456789f);
-        in.setTestDouble(1.23456789);
-        in.setTestToBiggerConversion(Short.valueOf(Short.MAX_VALUE).longValue());
-        in.setTestToSmallerConversion(Integer.MAX_VALUE);
-
-        Binss<TestBean> binss = new Binss<>(TestBean.class);
-        TestBean out = writeRead(binss, binss, in);
-
-        assertEquals(in.getTestString(), out.getTestString());
-        assertEquals(in.getTestUByte(), out.getTestUByte());
-        assertEquals(in.getTestUShort(), out.getTestUShort());
-        assertEquals(in.getTestUInt(), out.getTestUInt());
-        assertEquals(in.getTestByte(), out.getTestByte());
-        assertEquals(in.getTestShort(), out.getTestShort());
-        assertEquals(in.getTestInt(), out.getTestInt());
-        assertEquals(in.getTestLong(), out.getTestLong());
-        assertEquals(in.getTestFloat(), out.getTestFloat());
-        assertEquals(in.getTestDouble(), out.getTestDouble());
-        assertEquals(in.getTestToBiggerConversion(), out.getTestToBiggerConversion());
-        assertEquals(in.getTestToSmallerConversion(), out.getTestToSmallerConversion());
-    }
-
-    @Data
-    public static class TestFixedLengthSequences {
-        @Order(0)
-        @SequenceLength(10)
-        @NumberType(NumberType.Type.UNSIGNED_BYTE)
-        private Integer[] testArray;
-
-        @Order(1)
-        @SequenceLength(10)
-        @NumberType(NumberType.Type.UNSIGNED_BYTE)
-        private List<Integer> testList;
-
-        @Order(2)
-        @SequenceLength(10)
-        @NumberType(NumberType.Type.UNSIGNED_BYTE)
-        private Set<Integer> testSet;
-    }
-
-    @Test
-    public void testFixedLengthSequences() throws IOException {
-        TestFixedLengthSequences in = new TestFixedLengthSequences();
-        in.setTestArray(new Integer[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10});
-        in.setTestList(Arrays.asList(11, 12, 13, 14, 15, 16, 17, 18, 19, 20));
-        in.setTestSet(new LinkedHashSet<>(Arrays.asList(21, 22, 23, 24, 24, 26, 27, 28, 29, 30, 31)));
-
-        Binss<TestFixedLengthSequences> binss = new Binss<>(TestFixedLengthSequences.class);
-        TestFixedLengthSequences out = writeRead(binss, binss, in);
-
-        assertArrayEquals(in.getTestArray(), out.getTestArray());
-        assertEquals(in.getTestList(), out.getTestList());
-        assertEquals(in.getTestSet(), out.getTestSet());
-    }
-
-    @Data
-    public static class TestSequenceWithLengthReference {
-        @Order(0)
-        @RefPlaceholder("listSize")
-        @NumberType(NumberType.Type.UNSIGNED_SHORT)
-        private Integer listSize;
-
-        @Order(1)
-        @NullTerminatedStringType(10)
-        private String testString;
-
-        @Order(2)
-        @SequenceLength(ref = "listSize")
-        @NumberType(NumberType.Type.UNSIGNED_BYTE)
-        private List<Integer> testList;
-    }
-
-    @Test
-    public void testSequenceWithLengthReference() throws IOException {
-        TestSequenceWithLengthReference in = new TestSequenceWithLengthReference();
-        in.setTestString("ttt");
-        in.setTestList(Arrays.asList(1, 2, 3, 4, 5, 6));
-
-        Binss<TestSequenceWithLengthReference> binss = new Binss<>(TestSequenceWithLengthReference.class);
-        TestSequenceWithLengthReference out = writeRead(binss, binss, in);
-
-        assertEquals(in.getTestList().size(), out.getListSize());
-        assertEquals(in.getTestString(), out.getTestString());
-        assertEquals(in.getTestList(), out.getTestList());
-    }
+public class BinssTest extends AbstractTest {
 
     @Data
     private static class TestBasicOffsetWrite {
@@ -180,7 +44,7 @@ public class BinssTest {
 
         @Order(1)
         @RefPlaceholder("textOffset")
-        @NumberType(NumberType.Type.UNSIGNED_SHORT)
+        @NumberType(Type.UNSIGNED_SHORT)
         private Integer textOffset;
 
         @Order(2)
@@ -201,7 +65,7 @@ public class BinssTest {
 
         @Order(1)
         @RefPlaceholder("textOffset")
-        @NumberType(NumberType.Type.UNSIGNED_SHORT)
+        @NumberType(Type.UNSIGNED_SHORT)
         private Integer textOffset;
 
         @Order(2)
@@ -225,13 +89,19 @@ public class BinssTest {
         assertEquals(in.getText(), out.getText());
     }
 
+    @RequiredArgsConstructor
+    @Getter
     public static enum TestEnum {
-        A, B, C
+        A(1),
+        B(2),
+        C(3);
+
+        private final int value;
     }
 
-    public static class CustomEnumSerializer<T extends Enum> extends Serializer<T> {
-        public CustomEnumSerializer(BinssContext context, Class<T> clazz, Annotations annotations) {
-            super(clazz);
+    public static class CustomEnumSerializer<T extends Enum<T>> extends AbstractSerializer<T> {
+        public CustomEnumSerializer(BinssContext context, AnnotatedClass<T> annotatedClass) {
+            super(annotatedClass.getType());
         }
 
         @Override
@@ -302,7 +172,7 @@ public class BinssTest {
     @Data
     public static class TestFieldCondition {
         @Order(0)
-        @NumberType(NumberType.Type.UNSIGNED_BYTE)
+        @NumberType(Type.UNSIGNED_BYTE)
         @RefPlaceholder(value = "version", type = RefPlaceholder.Type.VALUE)
         private Integer version;
 
@@ -342,7 +212,7 @@ public class BinssTest {
     @Data
     public static class TestNonBooleanFieldCondition {
         @Order(0)
-        @NumberType(NumberType.Type.UNSIGNED_BYTE)
+        @NumberType(Type.UNSIGNED_BYTE)
         @RefPlaceholder(value = "version", type = RefPlaceholder.Type.VALUE)
         private Integer version;
 
@@ -366,19 +236,73 @@ public class BinssTest {
         });
     }
 
-    private <T, R> R writeRead(Binss<T> binssWrite, Binss<R> binssRead, T in) throws IOException {
-        byte[] output;
+    @Data
+    public static class InSimpleData {
+        @Order(0)
+        @NumberType(Type.SIGNED_BYTE)
+        private byte testByte;
 
-        try (ByteArrayOutputStream os = new ByteArrayOutputStream()) {
-            binssWrite.serialize(os, in);
-            output = os.toByteArray();
-        }
+        @Order(1)
+        @NumberType(Type.UNSIGNED_BYTE)
+        private short testUnsignedByte;
 
-        assertNotNull(output);
-        assertThat(output.length, greaterThan(0));
+        @Order(2)
+        @NumberType(Type.SIGNED_SHORT)
+        private short testShort;
 
-        try (ByteArrayInputStream is = new ByteArrayInputStream(output)) {
-            return binssRead.deserialize(is);
+        @Order(3)
+        @NumberType(Type.UNSIGNED_SHORT)
+        private int testUnsignedShort;
+
+        @Order(4)
+        @NumberType(Type.SIGNED_INT)
+        private int testInt;
+
+        @Order(5)
+        @NumberType(Type.UNSIGNED_INT)
+        private long testUnsignedInt;
+
+        @Order(6)
+        @NumberType(Type.SIGNED_LONG)
+        private long testLong;
+
+        @Order(7)
+        @NumberType(Type.FLOAT)
+        private float testFloat;
+
+        @Order(8)
+        @NumberType(Type.DOUBLE)
+        private double testDouble;
+
+        @Order(9)
+        @NumberType(Type.FLOAT)
+        private float testSignedFloat;
+
+        @Order(10)
+        @NumberType(Type.DOUBLE)
+        private double testSignedDouble;
+    }
+
+    @Test
+    public void testLoadSimpleData() throws IOException {
+        Binss<InSimpleData> binss = new Binss<>(InSimpleData.class);
+        try (InputStream is = getClass().getResourceAsStream("/simple_data.bin")) {
+
+            InSimpleData data = binss.deserialize(is);
+
+            assertNotNull(data);
+
+            assertEquals(-112, data.getTestByte());
+            assertEquals(150, data.getTestUnsignedByte());
+            assertEquals(-2333, data.getTestShort());
+            assertEquals(3323, data.getTestUnsignedShort());
+            assertEquals(-140044, data.getTestInt());
+            assertEquals(1000099, data.getTestUnsignedInt());
+            assertEquals(-333333343, data.getTestLong());
+            assertEquals(1.1245, data.getTestFloat(), 0.00001);
+            assertEquals(2.432424, data.getTestDouble(), 0.0000001);
+            assertEquals(-1.1245, data.getTestSignedFloat(), 0.00001);
+            assertEquals(-2.432424, data.getTestSignedDouble(), 0.0000001);
         }
     }
 

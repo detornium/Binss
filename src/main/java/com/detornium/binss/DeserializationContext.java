@@ -1,27 +1,41 @@
+/*
+ * Copyright 2025 Taras Semaniv
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package com.detornium.binss;
 
-import java.util.HashMap;
-import java.util.Map;
+import com.detornium.binss.providers.ValuesProvider;
+
 import java.util.Optional;
 
 public class DeserializationContext {
-    private BinssContext binssContext;
-    private Map<String, Object> providedValues = new HashMap<>();
+    private final ValuesProvider valuesProvider;
 
-    public DeserializationContext(BinssContext binssContext) {
-        this.binssContext = binssContext;
+    public DeserializationContext(ValuesProvider valuesProvider) {
+        this.valuesProvider = valuesProvider;
     }
 
     public void provideReferenceValue(String refName, Object value) {
-        providedValues.put(refName, value);
+        valuesProvider.provideValue(refName, value);
     }
 
     public <T> Optional<T> getReferenceValue(String refName, Class<T> valueClass) {
-        return Optional.ofNullable(getReferenceValue(refName)).map(value -> binssContext.convertValue(value, valueClass));
+        return valuesProvider.getValue(refName, valueClass);
     }
 
     public Object getReferenceValue(String refName) {
-        return providedValues.get(refName);
+        return valuesProvider.getValue(refName);
     }
-
 }

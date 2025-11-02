@@ -10,7 +10,13 @@ import com.detornium.binss.expressions.Expression.MathOperator;
 public class ExpressionParser {
     public static Expression parse(String expression) throws ParseException {
         ExpressionParser parser = new ExpressionParser(new java.io.StringReader(expression));
-        return parser.RootExpression();
+        try {
+            return parser.RootExpression();
+        } catch (TokenMgrError e) {
+            ParseException pe = new ParseException(String.format("Cannot parse expression '%s': %s", expression, e.getMessage()));
+            pe.initCause(e);
+            throw pe;
+        }
     }
 }
 
@@ -34,6 +40,7 @@ Element -> (<LPAREN> Expression() <RPAREN>|<TRUE>|<FALSE>|<NULL>|<NUMBER>|<FLOAT
 <*> TOKEN :
 {
     <#_NUM_CHAR:        ["0"-"9"] >
+|   <#_DOT_CHAR:        "." >
 |   <#_VARIABLE_START_CHAR : ( ["a"-"z"] | ["A"-"Z"] | "_" | "$" )>
 |   <#_VARIABLE_CHAR: ( <_VARIABLE_START_CHAR> | <_NUM_CHAR> )>
 |   <#_WHITESPACE:      ( " " | "\t" | "\n" | "\r" | "\u3000") >
@@ -65,9 +72,9 @@ Element -> (<LPAREN> Expression() <RPAREN>|<TRUE>|<FALSE>|<NULL>|<NUMBER>|<FLOAT
 |   < FALSE: "false" >
 |   < LPAREN: "(" >
 |   < RPAREN: ")" >
-|   < VARIABLE: <_VARIABLE_START_CHAR> (<_VARIABLE_CHAR>)* >
+|   < VARIABLE: <_VARIABLE_START_CHAR> ((<_DOT_CHAR> <_VARIABLE_START_CHAR>)? (<_VARIABLE_CHAR>)*)* >
 |   < NUMBER: (<MINUS>)? (<_NUM_CHAR>)+ ("l" | "L")? >
-|   < FLOAT: (<_NUM_CHAR>)+ ("." (<_NUM_CHAR>)+)? ("f" | "F")? >
+|   < FLOAT: (<_NUM_CHAR>)+ (<_DOT_CHAR> (<_NUM_CHAR>)+)? ("f" | "F")? >
 |   < QUOTED: "\"" ("\\" ~[] | ~["\"","\\"])* "\"" | "'" ("\\" ~[] | ~["'","\\"])* "'" >
 }
 

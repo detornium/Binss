@@ -1,8 +1,22 @@
+/*
+ * Copyright 2025 Taras Semaniv
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package com.detornium.binss.serializers;
 
 import com.detornium.binss.*;
-import com.detornium.binss.annotations.SequenceLength;
-import com.detornium.binss.annotations.SerializedBy;
 import com.detornium.binss.io.BinaryInputStream;
 import com.detornium.binss.io.BinaryOutputStream;
 
@@ -10,55 +24,59 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.util.*;
+import java.util.function.Supplier;
 
-import static com.detornium.binss.annotations.SequenceLength.NO_REFERENCE;
-import static com.detornium.binss.annotations.SequenceLength.VALUE_NOT_SET;
+public class CollectionSerializer<E, T extends Collection<E>> extends AbstractSequenceSerializer<T> {
+    private final Supplier<T> collectionSupplier;
 
-public class CollectionSerializer<E, T extends Collection<E>> extends Serializer<T> {
-    private Class<T> collectionClass;
-
-    private Serializer<E> elementSerializer;
-    private SequenceLength sequenceLength;
-
-    public CollectionSerializer(SerializerProvider serializerProvider, Class<T> collectionClass, Class<E> elementClass) {
-        this(serializerProvider, collectionClass, elementClass, null);
-    }
+    private final Serializer<E> elementSerializer;
 
     @SuppressWarnings("unchecked")
-    public CollectionSerializer(SerializerProvider serializerProvider, Class<T> collectionClass, Class<E> elementClass, Annotations annotations) {
-        super(collectionClass);
+    public CollectionSerializer(BinssContext context, AnnotatedClass<T> annotatedClass) {
+        super(annotatedClass);
 
-        if (collectionClass.isAssignableFrom(Set.class)) {
-            this.collectionClass = (Class<T>) (Class<?>) LinkedHashSet.class;
-        } else if (collectionClass.isAssignableFrom(List.class)) {
-            this.collectionClass = (Class<T>) (Class<?>) ArrayList.class;
+        var collectionClass = annotatedClass.getType();
+
+        AnnotatedClass<E> elementAnnotatedClass = annotatedClass.getElementsClass(0);
+        elementSerializer = context.getSerializerProvider().provide(elementAnnotatedClass);
+
+        if (collectionClass.isInterface()) {
+            if (Set.class.equals(collectionClass)) {
+                this.collectionSupplier = () -> (T) new LinkedHashSet<E>();
+            } else if (List.class.equals(collectionClass)) {
+                this.collectionSupplier = () -> (T) new ArrayList<E>();
+            } else {
+                throw new SerializationException(String.format("Unsupported collection interface: %s", collectionClass));
+            }
+        } else if (EnumSet.class.equals(collectionClass)) {
+            this.collectionSupplier = () -> (T) (Collection<?>) EnumSet.noneOf((Class<? extends Enum>) elementAnnotatedClass.getType());
         } else {
-            this.collectionClass = collectionClass;
+            this.collectionSupplier = () -> {
+                try {
+                    return collectionClass.getConstructor().newInstance();
+                } catch (InstantiationException | IllegalAccessException | InvocationTargetException |
+                         NoSuchMethodException e) {
+                    throw new SerializationException(e);
+                }
+            };
         }
-
-        Annotations elementAnnotations = Optional.ofNullable(annotations).map(a -> new Annotations(a.getAnnotationsAnnotatedBy(SerializedBy.class))).orElse(null);
-        sequenceLength = Optional.ofNullable(annotations).flatMap((a) -> a.getAnnotationByClass(SequenceLength.class)).orElse(null);
-        elementSerializer = serializerProvider.provide(elementClass, elementAnnotations);
     }
 
-
     @Override
-    public T read(DeserializationContext context, BinaryInputStream is) throws IOException, SerializationException {
-        Optional<Integer> optionalLength = Optional.ofNullable(sequenceLength).flatMap(sl -> sl.value() != VALUE_NOT_SET ? Optional.of(sl.value()) : NO_REFERENCE.equals(sl.ref()) ? Optional.empty() : context.getReferenceValue(sl.ref(), Integer.class));
-        Integer length = optionalLength.orElse(Integer.MAX_VALUE);
+    protected T readSequence(DeserializationContext context, BinaryInputStream is, Integer length) throws IOException {
+        int readLength = length == null ? Integer.MAX_VALUE : length;
 
         T result = null;
+        long offset = 0;
         try {
-            result = collectionClass.getConstructor().newInstance();
-            for (int idx = 0; idx < length; idx++) {
+            result = collectionSupplier.get();
+            for (int idx = 0; idx < readLength; idx++) {
+                offset = is.getCurrentOffset();
                 result.add(elementSerializer.read(context, is));
             }
-        } catch (InstantiationException | IllegalAccessException | InvocationTargetException |
-                 NoSuchMethodException e) {
-            throw new SerializationException(e);
         } catch (EOFException eofException) {
-            if (length != null) {
-                throw eofException;
+            if (length != null || offset != is.getCurrentOffset()) {
+                throw new SerializationException("Unexpected end of stream", eofException);
             }
         }
 
@@ -66,18 +84,11 @@ public class CollectionSerializer<E, T extends Collection<E>> extends Serializer
     }
 
     @Override
-    public void write(SerializationContext context, BinaryOutputStream os, T obj) throws IOException, SerializationException {
-        int length = sequenceLength == null ? VALUE_NOT_SET : sequenceLength.value();
-        if (length != VALUE_NOT_SET && obj.size() != length) {
-            throw new SerializationException("Actual array length doesn't match with given length");
-        }
-
-        if (sequenceLength != null && !NO_REFERENCE.equals(sequenceLength.ref())) {
-            context.provideReferenceValue(sequenceLength.ref(), obj.size());
-        }
-
+    protected int writeSequence(SerializationContext context, BinaryOutputStream os, T obj) throws IOException {
         for (E element : obj) {
             elementSerializer.write(context, os, element);
         }
+
+        return obj.size();
     }
 }
